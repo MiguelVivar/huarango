@@ -1,3 +1,5 @@
+import re
+
 import ply.lex as lex
 
 from compilador.errores import LEXICO, Diagnostico, calcular_columna
@@ -63,28 +65,78 @@ def t_DIFERENTE(t):
     return t
 
 
-# 5. NÚMERO DECIMAL
+# 5. COMENTARIOS (se descartan; el de bloque puede ocupar varias líneas)
+def t_ignore_COMENTARIO_BLOQUE(t):
+    r'/\*[\s\S]*?\*/'
+    t.lexer.lineno += t.value.count('\n')
+
+
+def t_ignore_COMENTARIO_SIN_CERRAR(t):
+    r'/\*[\s\S]*'
+    registrar_error(t, "Comentario sin cerrar: falta '*/' para terminar el comentario", 2)
+    t.lexer.lineno += t.value.count('\n')
+
+
+def t_ignore_COMENTARIO_LINEA(t):
+    r'//[^\n]*'
+
+
+# 6. NÚMEROS MAL FORMADOS (van antes que los válidos para reconocer el lexema completo)
+def t_ignore_NUMERO_MAL_FORMADO(t):
+    r'[0-9]+(?:\.[0-9]+)?[a-zA-Z_][a-zA-Z_0-9]*'
+    registrar_error(t, f"Número mal formado '{t.value}': los nombres no empiezan con un dígito "
+                       "y los números no llevan letras", len(t.value))
+
+
+def t_ignore_DECIMAL_INCOMPLETO(t):
+    r'[0-9]+\.(?![0-9])|\.[0-9]+'
+    if t.value.startswith('.'):
+        sugerencia = f"0{t.value}"
+        mensaje = f"Decimal incompleto '{t.value}': falta la parte entera, escribe {sugerencia}"
+    else:
+        sugerencia = f"{t.value}0"
+        mensaje = f"Decimal incompleto '{t.value}': falta un dígito después del punto, escribe {sugerencia}"
+    registrar_error(t, mensaje, len(t.value))
+
+
+# 7. NÚMERO DECIMAL
 def t_DECIMAL(t):
     r'[0-9]+\.[0-9]+'
     t.value = float(t.value)
     return t
 
 
-# 6. NÚMERO ENTERO
+# 8. NÚMERO ENTERO
 def t_ENTERO(t):
     r'[0-9]+'
     t.value = int(t.value)
     return t
 
 
-# 7. CADENAS
+# 9. CADENAS (admiten las secuencias de escape \" \\ \n y \t)
+ESCAPES = {'"': '"', '\\': '\\', 'n': '\n', 't': '\t'}
+SECUENCIA_ESCAPE = re.compile(r'\\(.)')
+
+
 def t_CADENA(t):
-    r'"[^"\n]*"'
-    t.value = t.value[1:-1]
+    r'"(?:[^"\\\n]|\\.)*"'
+    contenido = t.value[1:-1]
+    for escape in SECUENCIA_ESCAPE.finditer(contenido):
+        if escape.group(1) not in ESCAPES:
+            # +1 por la comilla de apertura; el token se conserva para no provocar errores en cascada.
+            inicio = t.lexpos + 1 + escape.start()
+            t.lexer.errores.append(Diagnostico(
+                categoria=LEXICO,
+                mensaje=f"Secuencia de escape '\\{escape.group(1)}' no válida: usa \\\" \\\\ \\n o \\t",
+                linea=t.lexer.lineno,
+                columna=calcular_columna(t.lexer.lexdata, inicio),
+                longitud=2,
+            ))
+    t.value = SECUENCIA_ESCAPE.sub(lambda m: ESCAPES.get(m.group(1), m.group(0)), contenido)
     return t
 
 
-# 8. IDENTIFICADORES Y PALABRAS RESERVADAS
+# 10. IDENTIFICADORES Y PALABRAS RESERVADAS
 def t_IDENTIFICADOR(t):
     r'[a-zA-Z_][a-zA-Z_0-9]*'
     if t.value in reserved:
@@ -98,17 +150,17 @@ def t_IDENTIFICADOR(t):
     return t
 
 
-# 9. IGNORAR ESPACIOS Y TABULACIONES
+# 11. IGNORAR ESPACIOS Y TABULACIONES
 t_ignore = ' \t\r'
 
 
-# 10. MANEJAR SALTOS DE LÍNEA
+# 12. MANEJAR SALTOS DE LÍNEA
 def t_newline(t):
     r'\n+'
     t.lexer.lineno += len(t.value)
 
 
-# 11. MANEJO DE ERRORES
+# 13. MANEJO DE ERRORES
 def t_error(t):
     caracter = t.value[0]
     if caracter == '"':
@@ -137,7 +189,7 @@ def registrar_error(t, mensaje, longitud):
     ))
 
 
-# 12. CONSTRUIR EL ANALIZADOR LÉXICO
+# 14. CONSTRUIR EL ANALIZADOR LÉXICO
 lexer = lex.lex()
 
 

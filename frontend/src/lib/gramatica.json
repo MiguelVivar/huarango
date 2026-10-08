@@ -1,0 +1,625 @@
+{
+  "metodo": "LALR(1)",
+  "simbolo_inicial": "programa",
+  "producciones": [
+    {
+      "numero": 0,
+      "izquierda": "S'",
+      "derecha": [
+        "programa"
+      ]
+    },
+    {
+      "numero": 1,
+      "izquierda": "programa",
+      "derecha": [
+        "INICIO",
+        "sentencias",
+        "FIN"
+      ]
+    },
+    {
+      "numero": 2,
+      "izquierda": "sentencias",
+      "derecha": [
+        "sentencias",
+        "sentencia"
+      ]
+    },
+    {
+      "numero": 3,
+      "izquierda": "sentencias",
+      "derecha": [
+        "vacio"
+      ]
+    },
+    {
+      "numero": 4,
+      "izquierda": "vacio",
+      "derecha": []
+    },
+    {
+      "numero": 5,
+      "izquierda": "sentencia",
+      "derecha": [
+        "asignacion"
+      ]
+    },
+    {
+      "numero": 6,
+      "izquierda": "sentencia",
+      "derecha": [
+        "imprimir"
+      ]
+    },
+    {
+      "numero": 7,
+      "izquierda": "sentencia",
+      "derecha": [
+        "registrar"
+      ]
+    },
+    {
+      "numero": 8,
+      "izquierda": "sentencia",
+      "derecha": [
+        "si"
+      ]
+    },
+    {
+      "numero": 9,
+      "izquierda": "sentencia",
+      "derecha": [
+        "mientras"
+      ]
+    },
+    {
+      "numero": 10,
+      "izquierda": "asignacion",
+      "derecha": [
+        "IDENTIFICADOR",
+        "ASIGNACION",
+        "expresion",
+        "PUNTO_COMA"
+      ]
+    },
+    {
+      "numero": 11,
+      "izquierda": "imprimir",
+      "derecha": [
+        "IMPRIMIR",
+        "PARENTESIS_IZQ",
+        "expresion",
+        "PARENTESIS_DER",
+        "PUNTO_COMA"
+      ]
+    },
+    {
+      "numero": 12,
+      "izquierda": "registrar",
+      "derecha": [
+        "REGISTRAR",
+        "PARENTESIS_IZQ",
+        "argumentos",
+        "PARENTESIS_DER",
+        "PUNTO_COMA"
+      ]
+    },
+    {
+      "numero": 13,
+      "izquierda": "argumentos",
+      "derecha": [
+        "argumentos",
+        "COMA",
+        "expresion"
+      ]
+    },
+    {
+      "numero": 14,
+      "izquierda": "argumentos",
+      "derecha": [
+        "expresion"
+      ]
+    },
+    {
+      "numero": 15,
+      "izquierda": "argumentos",
+      "derecha": [
+        "vacio"
+      ]
+    },
+    {
+      "numero": 16,
+      "izquierda": "si",
+      "derecha": [
+        "SI",
+        "PARENTESIS_IZQ",
+        "condicion",
+        "PARENTESIS_DER",
+        "bloque"
+      ]
+    },
+    {
+      "numero": 17,
+      "izquierda": "si",
+      "derecha": [
+        "SI",
+        "PARENTESIS_IZQ",
+        "condicion",
+        "PARENTESIS_DER",
+        "bloque",
+        "SINO",
+        "bloque"
+      ]
+    },
+    {
+      "numero": 18,
+      "izquierda": "mientras",
+      "derecha": [
+        "MIENTRAS",
+        "PARENTESIS_IZQ",
+        "condicion",
+        "PARENTESIS_DER",
+        "bloque"
+      ]
+    },
+    {
+      "numero": 19,
+      "izquierda": "sentencia",
+      "derecha": [
+        "error",
+        "PUNTO_COMA"
+      ]
+    },
+    {
+      "numero": 20,
+      "izquierda": "si",
+      "derecha": [
+        "SI",
+        "PARENTESIS_IZQ",
+        "error",
+        "PARENTESIS_DER",
+        "bloque"
+      ]
+    },
+    {
+      "numero": 21,
+      "izquierda": "si",
+      "derecha": [
+        "SI",
+        "PARENTESIS_IZQ",
+        "error",
+        "PARENTESIS_DER",
+        "bloque",
+        "SINO",
+        "bloque"
+      ]
+    },
+    {
+      "numero": 22,
+      "izquierda": "mientras",
+      "derecha": [
+        "MIENTRAS",
+        "PARENTESIS_IZQ",
+        "error",
+        "PARENTESIS_DER",
+        "bloque"
+      ]
+    },
+    {
+      "numero": 23,
+      "izquierda": "bloque",
+      "derecha": [
+        "LLAVE_IZQ",
+        "sentencias",
+        "LLAVE_DER"
+      ]
+    },
+    {
+      "numero": 24,
+      "izquierda": "condicion",
+      "derecha": [
+        "expresion",
+        "IGUAL",
+        "expresion"
+      ]
+    },
+    {
+      "numero": 25,
+      "izquierda": "condicion",
+      "derecha": [
+        "expresion",
+        "DIFERENTE",
+        "expresion"
+      ]
+    },
+    {
+      "numero": 26,
+      "izquierda": "condicion",
+      "derecha": [
+        "expresion",
+        "MAYOR",
+        "expresion"
+      ]
+    },
+    {
+      "numero": 27,
+      "izquierda": "condicion",
+      "derecha": [
+        "expresion",
+        "MENOR",
+        "expresion"
+      ]
+    },
+    {
+      "numero": 28,
+      "izquierda": "condicion",
+      "derecha": [
+        "expresion",
+        "MAYOR_IGUAL",
+        "expresion"
+      ]
+    },
+    {
+      "numero": 29,
+      "izquierda": "condicion",
+      "derecha": [
+        "expresion",
+        "MENOR_IGUAL",
+        "expresion"
+      ]
+    },
+    {
+      "numero": 30,
+      "izquierda": "expresion",
+      "derecha": [
+        "expresion",
+        "SUMA",
+        "expresion"
+      ]
+    },
+    {
+      "numero": 31,
+      "izquierda": "expresion",
+      "derecha": [
+        "expresion",
+        "RESTA",
+        "expresion"
+      ]
+    },
+    {
+      "numero": 32,
+      "izquierda": "expresion",
+      "derecha": [
+        "expresion",
+        "MULTIPLICACION",
+        "expresion"
+      ]
+    },
+    {
+      "numero": 33,
+      "izquierda": "expresion",
+      "derecha": [
+        "expresion",
+        "DIVISION",
+        "expresion"
+      ]
+    },
+    {
+      "numero": 34,
+      "izquierda": "expresion",
+      "derecha": [
+        "expresion",
+        "POTENCIA",
+        "expresion"
+      ]
+    },
+    {
+      "numero": 35,
+      "izquierda": "expresion",
+      "derecha": [
+        "RESTA",
+        "expresion"
+      ]
+    },
+    {
+      "numero": 36,
+      "izquierda": "expresion",
+      "derecha": [
+        "RAIZ",
+        "PARENTESIS_IZQ",
+        "expresion",
+        "PARENTESIS_DER"
+      ]
+    },
+    {
+      "numero": 37,
+      "izquierda": "expresion",
+      "derecha": [
+        "PARENTESIS_IZQ",
+        "expresion",
+        "PARENTESIS_DER"
+      ]
+    },
+    {
+      "numero": 38,
+      "izquierda": "expresion",
+      "derecha": [
+        "ENTERO"
+      ]
+    },
+    {
+      "numero": 39,
+      "izquierda": "expresion",
+      "derecha": [
+        "DECIMAL"
+      ]
+    },
+    {
+      "numero": 40,
+      "izquierda": "expresion",
+      "derecha": [
+        "CADENA"
+      ]
+    },
+    {
+      "numero": 41,
+      "izquierda": "expresion",
+      "derecha": [
+        "IDENTIFICADOR"
+      ]
+    }
+  ],
+  "no_terminales": [
+    "programa",
+    "sentencias",
+    "vacio",
+    "sentencia",
+    "asignacion",
+    "imprimir",
+    "registrar",
+    "argumentos",
+    "si",
+    "mientras",
+    "bloque",
+    "condicion",
+    "expresion"
+  ],
+  "terminales": [
+    "IDENTIFICADOR",
+    "ENTERO",
+    "DECIMAL",
+    "CADENA",
+    "SUMA",
+    "RESTA",
+    "MULTIPLICACION",
+    "DIVISION",
+    "POTENCIA",
+    "ASIGNACION",
+    "MAYOR",
+    "MENOR",
+    "MAYOR_IGUAL",
+    "MENOR_IGUAL",
+    "IGUAL",
+    "DIFERENTE",
+    "PARENTESIS_IZQ",
+    "PARENTESIS_DER",
+    "LLAVE_IZQ",
+    "LLAVE_DER",
+    "PUNTO_COMA",
+    "COMA",
+    "INICIO",
+    "FIN",
+    "MIENTRAS",
+    "SI",
+    "SINO",
+    "IMPRIMIR",
+    "REGISTRAR",
+    "RAIZ"
+  ],
+  "precedencia": [
+    {
+      "asociatividad": "left",
+      "tokens": [
+        "SUMA",
+        "RESTA"
+      ]
+    },
+    {
+      "asociatividad": "left",
+      "tokens": [
+        "MULTIPLICACION",
+        "DIVISION"
+      ]
+    },
+    {
+      "asociatividad": "right",
+      "tokens": [
+        "NEGATIVO"
+      ]
+    },
+    {
+      "asociatividad": "right",
+      "tokens": [
+        "POTENCIA"
+      ]
+    }
+  ],
+  "estados": 91,
+  "conflictos": {
+    "desplazamiento_reduccion": 0,
+    "reduccion_reduccion": 0
+  },
+  "conflictos_resueltos_por_precedencia": 30,
+  "lexer": [
+    {
+      "nombre": "MAYOR_IGUAL",
+      "patron": ">=",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "MENOR_IGUAL",
+      "patron": "<=",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "IGUAL",
+      "patron": "==",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "DIFERENTE",
+      "patron": "!=",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "COMENTARIO_BLOQUE",
+      "patron": "/\\*[\\s\\S]*?\\*/",
+      "produce_token": false,
+      "descripcion": "Comentario de bloque: se descarta"
+    },
+    {
+      "nombre": "COMENTARIO_SIN_CERRAR",
+      "patron": "/\\*[\\s\\S]*",
+      "produce_token": false,
+      "descripcion": "Error léxico: comentario sin cerrar"
+    },
+    {
+      "nombre": "COMENTARIO_LINEA",
+      "patron": "//[^\\n]*",
+      "produce_token": false,
+      "descripcion": "Comentario de línea: se descarta"
+    },
+    {
+      "nombre": "NUMERO_MAL_FORMADO",
+      "patron": "[0-9]+(?:\\.[0-9]+)?[a-zA-Z_][a-zA-Z_0-9]*",
+      "produce_token": false,
+      "descripcion": "Error léxico: número pegado a letras"
+    },
+    {
+      "nombre": "DECIMAL_INCOMPLETO",
+      "patron": "[0-9]+\\.(?![0-9])|\\.[0-9]+",
+      "produce_token": false,
+      "descripcion": "Error léxico: decimal sin parte entera o decimal"
+    },
+    {
+      "nombre": "DECIMAL",
+      "patron": "[0-9]+\\.[0-9]+",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "ENTERO",
+      "patron": "[0-9]+",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "CADENA",
+      "patron": "\"(?:[^\"\\\\\\n]|\\\\.)*\"",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "IDENTIFICADOR",
+      "patron": "[a-zA-Z_][a-zA-Z_0-9]*",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "newline",
+      "patron": "\\n+",
+      "produce_token": false,
+      "descripcion": "Salto de línea: suma una línea al contador y se descarta"
+    },
+    {
+      "nombre": "SUMA",
+      "patron": "\\+",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "MULTIPLICACION",
+      "patron": "\\*",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "POTENCIA",
+      "patron": "\\^",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "PARENTESIS_IZQ",
+      "patron": "\\(",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "PARENTESIS_DER",
+      "patron": "\\)",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "LLAVE_IZQ",
+      "patron": "\\{",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "LLAVE_DER",
+      "patron": "\\}",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "RESTA",
+      "patron": "-",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "DIVISION",
+      "patron": "/",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "ASIGNACION",
+      "patron": "=",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "MAYOR",
+      "patron": ">",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "MENOR",
+      "patron": "<",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "PUNTO_COMA",
+      "patron": ";",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "COMA",
+      "patron": ",",
+      "produce_token": true,
+      "descripcion": null
+    }
+  ],
+  "ignorados": " \t\r"
+}

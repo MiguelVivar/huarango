@@ -36,7 +36,10 @@ uv sync
 uv run uvicorn main:app --reload --port 8000
 uv run pytest
 uv run ruff check .
+uv run python exportar_gramatica.py   # tras cambiar lexer.py o parser.py
 ```
+
+`exportar_gramatica.py` escribe `frontend/src/lib/gramatica.json`, del que la documentación toma la gramática, la tabla de precedencia y los patrones del lexer. Un test falla si el archivo no coincide con los analizadores. GitHub Actions (`.github/workflows/ci.yml`) corre ruff, pytest, eslint, tsc y `pnpm build` en cada push y pull request.
 
 Frontend (Node 24, pnpm):
 
@@ -70,7 +73,8 @@ FIN
 |---|---|
 | Palabras clave | `INICIO` `FIN` `MIENTRAS` `SI` `SINO` (mayúsculas exactas) |
 | Funciones | `imprimir(valor)`, `registrar(cadena, entero, decimal)`, `raiz(expresion)` (minúsculas) |
-| Valores | enteros `15`, decimales `15.5`, cadenas `"hola"` |
+| Valores | enteros `15`, decimales `15.5`, cadenas `"hola"` con escapes `\"` `\\` `\n` `\t` |
+| Comentarios | `// hasta el final de la línea` y `/* de bloque, varias líneas */` |
 | Aritmética | `+` `-` `*` `/` `^`; signo `-x` |
 | Comparaciones | `==` `!=` `>` `<` `>=` `<=` |
 | Precedencia | `^` (derecha) > signo `-` > `* /` > `+ -` (izquierda) |
@@ -81,17 +85,32 @@ La gramática completa y los tipos de error están en la página **Referencia de
 
 | Etapa | Módulo | Error típico |
 |---|---|---|
-| Léxica | `compilador/lexer.py` | carácter ilegal, cadena sin cerrar, `si` en vez de `SI` |
-| Sintáctica | `compilador/parser.py` | falta `;`, `)` o `}` |
+| Léxica | `compilador/lexer.py` | carácter ilegal, número mal formado (`12abc`), decimal incompleto (`12.`, `.5`), escape inválido, cadena o comentario sin cerrar, `si` en vez de `SI` |
+| Sintáctica | `compilador/parser.py` | falta `;`, `)`, `}`, `INICIO` o `FIN`; sobra `}` o `)`; instrucciones después de `FIN` |
 | Semántica | `compilador/interprete.py` | variable sin valor, tipos incorrectos en `registrar` |
 | Ejecución | `compilador/interprete.py` | división entre cero, raíz de negativo |
 | Límite | `compilador/interprete.py` | `MIENTRAS` que no termina (100 000 pasos o 2 s) |
 
-Cada error devuelve categoría, mensaje, línea y columna; el editor subraya la posición.
+Cada error devuelve categoría, mensaje, línea y columna; el editor subraya la posición. El lexer reporta todos los errores léxicos en una pasada y el parser hasta 10 errores sintácticos, con dos estrategias de recuperación:
+
+- **A nivel de frase:** si la causa es clara (falta `;`, `)`, `}`, `INICIO` o `FIN`), inserta el token que falta y vuelve a leer el que falló.
+- **Modo pánico:** con las producciones `sentencia : error PUNTO_COMA` y `SI/MIENTRAS ( error )`, PLY descarta tokens hasta sincronizar.
+
+### Análisis sintáctico visible
+
+La gramática LALR(1) no tiene conflictos sin resolver (un test lo exige). En el editor completo, además de Tokens y Árbol, hay pestañas para:
+
+| Pestaña | Qué muestra |
+|---|---|
+| Símbolos | Tabla de símbolos del lexer: cada identificador, su primera aparición y las líneas donde se usa |
+| Traza LALR | Cada paso del parser: pila de estados y símbolos, entrada y acción (desplazar, reducir con su regla `R#`, aceptar, error) |
+| Derivación | Árbol de derivación (sintáctico concreto) armado con las reducciones; sus hojas son los tokens de la entrada |
+
+La traza se arma leyendo la bitácora de depuración de PLY (`parser.parse(debug=...)`) y solo se calcula si se pide, para programas de hasta 500 tokens.
 
 ## API
 
-`POST /api/ejecutar` con `{"codigo": "..."}` responde:
+`POST /api/ejecutar` con `{"codigo": "...", "traza": false}` responde:
 
 ```json
 {
@@ -102,12 +121,15 @@ Cada error devuelve categoría, mensaje, línea y columna; el editor subraya la 
   "variables": {"promedio": {"tipo": "decimal", "valor": 15.5}},
   "arbol": {"tipo": "Programa", "linea": 1, "columna": 1, "sentencias": [...]},
   "tokens": [{"tipo": "INICIO", "valor": "INICIO", "linea": 1, "columna": 1}],
+  "simbolos": [{"nombre": "promedio", "linea": 8, "columna": 5, "apariciones": 2, "lineas": [8, 9]}],
+  "traza": null,
+  "derivacion": null,
   "diagnosticos": [],
   "duracion_ms": 1.4
 }
 ```
 
-En error, `exito` es `false` y `diagnosticos` trae `{categoria, mensaje, linea, columna, longitud}`.
+En error, `exito` es `false` y `diagnosticos` trae `{categoria, mensaje, linea, columna, longitud}` (pueden ser varios). Con `"traza": true`, `traza` trae `{pasos, completa, motivo}` y `derivacion` el árbol de derivación. `GET /api/gramatica` devuelve producciones, precedencia, patrones del lexer, estados y conflictos.
 
 ## Privacidad
 

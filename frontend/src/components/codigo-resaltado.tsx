@@ -1,5 +1,7 @@
 const REGLAS: [RegExp, string][] = [
-  [/^"[^"\n]*"?/, "text-[#FF9A3D]"],
+  [/^\/\/.*/, "italic text-[#91869E]"],
+  [/^\/\*.*?(\*\/|$)/, "italic text-[#91869E]"],
+  [/^"(?:[^"\\\n]|\\.)*"?/, "text-[#FF9A3D]"],
   [/^[0-9]+(\.[0-9]+)?/, "text-celeste"],
   [/^(INICIO|FIN|MIENTRAS|SINO|SI)\b/, "text-amarillo font-bold"],
   [/^(imprimir|registrar|raiz)\b/, "text-verde"],

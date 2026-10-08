@@ -117,6 +117,36 @@ export function aVisual(nodo: NodoAST, clave = "r", rol?: string): NodoVisual {
   return { clave, etiqueta: nodo.tipo, detalle: detalleDe(nodo), familia: familiaDe(nodo.tipo), linea: nodo.linea, hijos, rol };
 }
 
+/* ---------- Árbol de derivación (árbol sintáctico concreto) ---------- */
+
+export type NodoDerivacion = {
+  simbolo: string;
+  terminal: boolean;
+  valor: string | number | null;
+  linea: number | null;
+  regla: number | null;
+  hijos: NodoDerivacion[];
+};
+
+/** Cada no terminal es un nodo celeste (fase sintáctica); cada terminal es una hoja con su lexema; ε va punteado. */
+export function derivacionAVisual(nodo: NodoDerivacion, clave = "d"): NodoVisual {
+  const familia: Familia = nodo.simbolo === "ε" ? "lista" : nodo.terminal ? "hoja" : clave === "d" ? "programa" : "operador";
+  let detalle: string | undefined;
+  if (nodo.terminal && nodo.valor !== null && String(nodo.valor) !== nodo.simbolo) {
+    detalle = typeof nodo.valor === "string" ? JSON.stringify(nodo.valor) : String(nodo.valor);
+  } else if (!nodo.terminal && nodo.regla !== null) {
+    detalle = `R${nodo.regla}`;
+  }
+  return {
+    clave,
+    etiqueta: nodo.simbolo,
+    detalle,
+    familia,
+    linea: nodo.linea ?? undefined,
+    hijos: nodo.hijos.map((h, i) => derivacionAVisual(h, `${clave}.${i}`)),
+  };
+}
+
 export type Colocado = NodoVisual & { x: number; y: number; ancho: number; padre?: Colocado };
 
 export const ALTO_NODO = 44;

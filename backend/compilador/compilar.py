@@ -2,51 +2,67 @@ import time
 from dataclasses import asdict, fields
 
 from compilador import arbol
-from compilador.errores import LIMITE, Diagnostico, ErrorCompilador, calcular_columna
+from compilador.errores import LIMITE, SINTACTICO, Diagnostico, ErrorCompilador, calcular_columna
 from compilador.interprete import Interprete, Limites, tipo_de
-from compilador.lexer import nuevo_lexer
-from compilador.parser import analizar
+from compilador.parser import analizar, lexemas
 
 MAX_CARACTERES = 20_000
 
 
 def tokenizar(texto):
-    lexer = nuevo_lexer()
-    lexer.input(texto)
-    encontrados = []
-    while True:
-        tok = lexer.token()
-        if not tok:
-            break
-        encontrados.append({
-            'tipo': tok.type,
-            'valor': tok.value,
-            'linea': tok.lineno,
-            'columna': calcular_columna(texto, tok.lexpos),
+    lista, errores = lexemas(texto)
+    return [a_diccionario(texto, tok) for tok in lista], errores
+
+
+def a_diccionario(texto, tok):
+    return {'tipo': tok.type, 'valor': tok.value, 'linea': tok.lineno, 'columna': calcular_columna(texto, tok.lexpos)}
+
+
+def tabla_de_simbolos(encontrados):
+    """Tabla de símbolos del análisis léxico: cada identificador distinto, dónde aparece primero y cuántas veces."""
+    tabla = {}
+    for tok in encontrados:
+        if tok['tipo'] != 'IDENTIFICADOR':
+            continue
+        entrada = tabla.setdefault(tok['valor'], {
+            'nombre': tok['valor'], 'linea': tok['linea'], 'columna': tok['columna'], 'apariciones': 0, 'lineas': [],
         })
-    return encontrados, lexer.errores
+        entrada['apariciones'] += 1
+        if tok['linea'] not in entrada['lineas']:
+            entrada['lineas'].append(tok['linea'])
+    return list(tabla.values())
 
 
-def ejecutar_codigo(texto, limites=None):
+def ejecutar_codigo(texto, limites=None, trazar=False):
     inicio = time.perf_counter()
     respuesta = {'exito': False, 'etapa': 'lexico', 'salida': [], 'registros': [], 'variables': {}, 'tokens': [],
-                 'arbol': None, 'diagnosticos': []}
+                 'simbolos': [], 'arbol': None, 'traza': None, 'derivacion': None, 'diagnosticos': []}
 
     if len(texto) > MAX_CARACTERES:
         respuesta['diagnosticos'] = [Diagnostico(LIMITE, f"El programa supera {MAX_CARACTERES} caracteres", 1, 1)]
         return terminar(respuesta, inicio)
 
-    respuesta['tokens'], errores_lexicos = tokenizar(texto)
+    lista, errores_lexicos = lexemas(texto)
+    respuesta['tokens'] = [a_diccionario(texto, tok) for tok in lista]
+    respuesta['simbolos'] = tabla_de_simbolos(respuesta['tokens'])
     if errores_lexicos:
         respuesta['diagnosticos'] = errores_lexicos
         return terminar(respuesta, inicio)
 
+    respuesta['etapa'] = 'sintactico'
+    sintactico = analizar(texto, lista, trazar)
+    respuesta['traza'] = sintactico.traza
+    respuesta['derivacion'] = sintactico.derivacion
+    if sintactico.errores or sintactico.programa is None:
+        respuesta['diagnosticos'] = sintactico.errores or [
+            Diagnostico(SINTACTICO, "El programa no sigue la gramática del lenguaje", 1, 1)]
+        return terminar(respuesta, inicio)
+
+    programa = sintactico.programa
+    respuesta['arbol'] = serializar(programa)
+    respuesta['etapa'] = 'ejecucion'
     interprete = Interprete(limites or Limites())
     try:
-        respuesta['etapa'] = 'sintactico'
-        programa = analizar(texto, nuevo_lexer())
-        respuesta['arbol'] = serializar(programa)
-        respuesta['etapa'] = 'ejecucion'
         interprete.ejecutar(programa)
         respuesta['exito'] = True
     except ErrorCompilador as error:

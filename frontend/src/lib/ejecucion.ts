@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { ejecutar, type Respuesta } from "@/lib/api";
+import { ejecutar, type Opciones, type Respuesta } from "@/lib/api";
 
-export function useEjecucion() {
+export function useEjecucion({ traza = false }: Opciones = {}) {
   const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
   const [errorConexion, setErrorConexion] = useState<string | null>(null);
   const [ejecutando, setEjecutando] = useState(false);
@@ -25,7 +25,7 @@ export function useEjecucion() {
     setRespuesta(null);
     setErrorConexion(null);
     try {
-      const resultado = await ejecutar(codigo, control.signal);
+      const resultado = await ejecutar(codigo, control.signal, { traza });
       if (id !== actual.current) return null;
       setRespuesta(resultado);
       return resultado;
@@ -39,7 +39,7 @@ export function useEjecucion() {
         setEjecutando(false);
       }
     }
-  }, []);
+  }, [traza]);
 
   const limpiar = useCallback(() => {
     actual.current += 1;

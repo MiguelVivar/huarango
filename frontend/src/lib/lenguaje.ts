@@ -7,14 +7,29 @@ export const monarch: languages.IMonarchLanguage = {
   funciones: ["imprimir", "registrar", "raiz"],
   tokenizer: {
     root: [
+      [/\/\/.*$/, "comment"],
+      [/\/\*/, "comment", "@comentario"],
+      [/[0-9]+(\.[0-9]+)?[a-zA-Z_][a-zA-Z_0-9]*/, "invalid"],
+      [/[0-9]+\.(?![0-9])|\.[0-9]+/, "invalid"],
       [/[a-zA-Z_][a-zA-Z_0-9]*/, { cases: { "@palabrasClave": "keyword", "@funciones": "predefined", "@default": "identifier" } }],
       [/[0-9]+\.[0-9]+/, "number.float"],
       [/[0-9]+/, "number"],
-      [/"[^"\n]*"/, "string"],
-      [/"[^"\n]*$/, "string.invalid"],
+      [/"(?:[^"\\]|\\.)*$/, "string.invalid"],
+      [/"/, "string", "@cadena"],
       [/==|!=|>=|<=|[+\-*/^=<>]/, "operator"],
       [/[{}()]/, "@brackets"],
       [/[;,]/, "delimiter"],
+    ],
+    comentario: [
+      [/[^*]+/, "comment"],
+      [/\*\//, "comment", "@pop"],
+      [/\*/, "comment"],
+    ],
+    cadena: [
+      [/[^"\\]+/, "string"],
+      [/\\["\\nt]/, "string.escape"],
+      [/\\./, "string.escape.invalid"],
+      [/"/, "string", "@pop"],
     ],
   },
 } as languages.IMonarchLanguage;
