@@ -1,0 +1,12 @@
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.bak
+node_modules/
+.env
+.env.*
+!.env.example
+parser.out
+parsetab.py
+*.log

@@ -1,0 +1,25 @@
+services:
+  backend:
+    build: ./backend
+    environment:
+      COMPILADOR_ORIGENES_PERMITIDOS: '["http://localhost:3000"]'
+    expose:
+      - "8000"
+    logging:
+      driver: local
+      options:
+        max-size: "1m"
+        max-file: "1"
+        compress: "false"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "127.0.0.1:${PUERTO:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

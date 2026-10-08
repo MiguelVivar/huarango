@@ -1,0 +1,349 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-08T17:58:08+00:00",
+  "title": "Design System: Huarango",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Fucsia Chicha",
+        "canonical": "#FF2D8F",
+        "tonalRamp": [
+          "#4C0024",
+          "#80003B",
+          "#B20053",
+          "#E6006B",
+          "#FF1A85",
+          "#FF4DA0",
+          "#FF99C9",
+          "#FFE5F1"
+        ]
+      },
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#120E17",
+        "tonalRamp": [
+          "#251D30",
+          "#3E304F",
+          "#57446F",
+          "#70578F",
+          "#8970A8",
+          "#A390BB",
+          "#CBC0D8",
+          "#F2EFF5"
+        ]
+      },
+      "tinta-2": {
+        "role": "neutral",
+        "displayName": "Tinta 2",
+        "canonical": "#1C1622",
+        "tonalRamp": [
+          "#261E2E",
+          "#40324D",
+          "#59466C",
+          "#735A8B",
+          "#8C74A5",
+          "#A693B9",
+          "#CCC1D7",
+          "#F2F0F5"
+        ]
+      },
+      "tinta-3": {
+        "role": "neutral",
+        "displayName": "Tinta 3",
+        "canonical": "#2E2638",
+        "tonalRamp": [
+          "#251F2E",
+          "#3E344C",
+          "#57486A",
+          "#705D89",
+          "#8A76A2",
+          "#A495B7",
+          "#CBC2D6",
+          "#F2F0F5"
+        ]
+      },
+      "papel": {
+        "role": "neutral",
+        "displayName": "Papel",
+        "canonical": "#FBFAF6",
+        "tonalRamp": [
+          "#352F18",
+          "#584E27",
+          "#7C6E37",
+          "#9F8D47",
+          "#B8A760",
+          "#C8BA83",
+          "#E0D8B8",
+          "#F7F5ED"
+        ]
+      },
+      "papel-2": {
+        "role": "neutral",
+        "displayName": "Papel 2",
+        "canonical": "#EFECE3",
+        "tonalRamp": [
+          "#312B1C",
+          "#51482E",
+          "#726541",
+          "#928253",
+          "#AC9C6D",
+          "#BEB28D",
+          "#DAD3BE",
+          "#F6F4EF"
+        ]
+      },
+      "humo": {
+        "role": "neutral",
+        "displayName": "Humo",
+        "canonical": "#564E60",
+        "tonalRamp": [
+          "#26222A",
+          "#3F3946",
+          "#585062",
+          "#71677F",
+          "#8B8098",
+          "#A59DAF",
+          "#CBC7D1",
+          "#F2F1F4"
+        ]
+      },
+      "humo-claro": {
+        "role": "neutral",
+        "displayName": "Humo Claro",
+        "canonical": "#B9AFC4",
+        "tonalRamp": [
+          "#26202C",
+          "#3F3649",
+          "#594C67",
+          "#726184",
+          "#8B7B9E",
+          "#A598B3",
+          "#CCC4D4",
+          "#F2F0F4"
+        ]
+      },
+      "amarillo": {
+        "role": "secondary",
+        "displayName": "Amarillo Cartel",
+        "canonical": "#FFE300",
+        "tonalRamp": [
+          "#4C4400",
+          "#807200",
+          "#B29F00",
+          "#E6CC00",
+          "#FFE61A",
+          "#FFEB4D",
+          "#FFF499",
+          "#FFFCE5"
+        ]
+      },
+      "naranja": {
+        "role": "tertiary",
+        "displayName": "Naranja Flúor",
+        "canonical": "#FF7A00",
+        "tonalRamp": [
+          "#4C2500",
+          "#803D00",
+          "#B25500",
+          "#E66E00",
+          "#FF871A",
+          "#FFA24D",
+          "#FFCA99",
+          "#FFF2E5"
+        ]
+      },
+      "verde": {
+        "role": "tertiary",
+        "displayName": "Verde Ejecución",
+        "canonical": "#2BF27A",
+        "tonalRamp": [
+          "#04481F",
+          "#077834",
+          "#0AA849",
+          "#0DD85E",
+          "#27F277",
+          "#57F595",
+          "#9FF9C3",
+          "#E7FEF0"
+        ]
+      },
+      "celeste": {
+        "role": "secondary",
+        "displayName": "Celeste Neón",
+        "canonical": "#20C4FF",
+        "tonalRamp": [
+          "#00384C",
+          "#005E80",
+          "#0083B2",
+          "#00A9E6",
+          "#1AC2FF",
+          "#4DD0FF",
+          "#99E4FF",
+          "#E5F8FF"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "cartel": {
+        "displayName": "Cartel",
+        "purpose": "Nombre HUARANGO en la landing."
+      },
+      "titular": {
+        "displayName": "Titular",
+        "purpose": "Bandas y portadas de sección."
+      },
+      "cuerpo": {
+        "displayName": "Lectura",
+        "purpose": "Explicaciones y documentación."
+      },
+      "codigo": {
+        "displayName": "Código",
+        "purpose": "Monaco, tokens y salida."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sombra-letra",
+        "value": "0.045em 0.045em 0 #FBFAF6",
+        "purpose": "Desfase de rotulación en la palabra principal de la banda naranja; nunca en paneles."
+      }
+    ],
+    "motion": [
+      {
+        "name": "estado",
+        "value": "120ms ease-out",
+        "purpose": "Cambio de tinta en botones y enlaces."
+      },
+      {
+        "name": "fase",
+        "value": "220ms por paso",
+        "purpose": "Encendido secuencial de las cuatro fases."
+      },
+      {
+        "name": "reducido",
+        "value": "sin animación",
+        "purpose": "La función en vivo llega al resultado final con prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "CTA sobre fucsia",
+      "kind": "button",
+      "refersTo": "boton-primario-sobre-fucsia",
+      "description": "Acción principal de la primera banda de la landing.",
+      "html": "<button class=\"ds-cta\">ESCRIBIR MI PRIMER PROGRAMA</button>",
+      "css": ".ds-cta{background:var(--color-tinta);color:var(--color-papel);border:0;border-radius:0;padding:14px 24px;font:800 16px/1 Impact,sans-serif;letter-spacing:.06em;cursor:pointer;transition:background .12s,color .12s}.ds-cta:hover{background:var(--color-amarillo);color:var(--color-tinta)}.ds-cta:focus-visible{outline:3px solid var(--color-amarillo);outline-offset:3px}"
+    },
+    {
+      "name": "Ejecutar",
+      "kind": "button",
+      "refersTo": "boton-ejecutar",
+      "description": "Acción del editor; verde siempre significa ejecución.",
+      "html": "<button class=\"ds-run\">▶ EJECUTAR <kbd>Ctrl+Enter</kbd></button>",
+      "css": ".ds-run{background:var(--color-verde);color:var(--color-tinta);border:0;border-radius:0;padding:12px 22px;font:800 16px/1 Impact,sans-serif;letter-spacing:.06em;cursor:pointer;transition:background .12s}.ds-run kbd{font:400 12px Consolas,monospace;margin-left:12px;letter-spacing:0}.ds-run:hover{background:var(--color-papel)}.ds-run:focus-visible{outline:3px solid var(--color-amarillo);outline-offset:3px}"
+    },
+    {
+      "name": "Ficha de ejemplo",
+      "kind": "card",
+      "refersTo": "panel-papel",
+      "description": "Afiche seleccionable con banda de fase, resumen y técnica.",
+      "html": "<button class=\"ds-poster\"><strong>PROYECTO INTEGRADOR →</strong><span>Calcula el promedio y decide si aprueba.</span></button>",
+      "css": ".ds-poster{display:flex;flex-direction:column;min-width:220px;border:2px solid var(--color-tinta);border-radius:0;padding:0;background:var(--color-papel);color:var(--color-tinta);text-align:left;cursor:pointer}.ds-poster strong{display:block;background:var(--color-fucsia);padding:16px;font:900 28px/.95 Impact,sans-serif}.ds-poster span{padding:16px;font:400 15px/1.5 system-ui,sans-serif}.ds-poster:hover strong{padding-bottom:22px}.ds-poster:focus-visible{outline:3px solid var(--color-amarillo);outline-offset:3px}"
+    },
+    {
+      "name": "Fase léxica",
+      "kind": "chip",
+      "refersTo": "fase-lexico",
+      "description": "La tinta amarilla identifica tokens y errores léxicos.",
+      "html": "<span class=\"ds-lex\">LÉXICO</span>",
+      "css": ".ds-lex{display:inline-block;background:var(--color-amarillo);color:var(--color-tinta);padding:4px 8px;border-radius:0;font:800 13px/1 Impact,sans-serif;letter-spacing:.06em}"
+    },
+    {
+      "name": "Campo de nota",
+      "kind": "input",
+      "refersTo": "superficie-editor",
+      "description": "Entrada de número en la función en vivo.",
+      "html": "<label class=\"ds-nota\">NOTA 1<input type=\"number\" value=\"15\" min=\"0\" max=\"20\"/></label>",
+      "css": ".ds-nota{display:flex;flex-direction:column;gap:6px;background:var(--color-tinta);color:var(--color-humo-claro);padding:12px 16px;font:800 13px/1 Impact,sans-serif}.ds-nota input{background:var(--color-tinta-2);border:2px solid var(--color-tinta-3);border-radius:3px;padding:4px 8px;color:var(--color-celeste);font:24px Consolas,monospace;width:120px}.ds-nota input:focus-visible{outline:3px solid var(--color-amarillo);outline-offset:3px}"
+    },
+    {
+      "name": "Diagnóstico sintáctico",
+      "kind": "custom",
+      "refersTo": "fase-sintactico",
+      "description": "La fase y posición se leen también como texto, nunca solo como color.",
+      "html": "<div class=\"ds-error\"><strong>ERROR SINTÁCTICO · línea 4, columna 25</strong><p>Falta \";\" al final de la instrucción.</p></div>",
+      "css": ".ds-error{background:var(--color-tinta-2);border:2px solid var(--color-tinta-3);border-radius:0;color:var(--color-papel);font:400 16px/1.5 system-ui,sans-serif}.ds-error strong{display:block;background:var(--color-celeste);color:var(--color-tinta);padding:8px 16px;font:800 13px/1 Impact,sans-serif}.ds-error p{margin:0;padding:12px 16px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "El Cartel Chicha",
+    "overview": "Huarango se anuncia como un afiche chicha peruano, de esos pegados en los muros de Lima e Ica: letras condensadas enormes rellenas de degradados flúor, sobre bandas negras y papel blanco, con la lista de participantes como en un afiche de concierto. El lenguaje es el artista principal y el compilador es el espectáculo. Cada fase del compilador (léxico, sintáctico, semántico, ejecución) tiene su propia tinta flúor y la conserva en todas las páginas.\n\nEl sistema tiene dos registros:\n\n- **Volumen de cartel.** Landing, cabeceras de página y portadas de ejemplos. Letras gigantes, bandas de color a sangre y contraste máximo.\n- **Taller.** Editor, documentación y paneles de resultados. Fondo de tinta o papel, texto hiperlegible para principiantes y el flúor reservado para señales: fase, acción y estado.\n\nEl volumen de cartel nunca entra en el área de trabajo del editor.\n\nSe proyecta en un aula. Por eso el contraste es alto, los tamaños son generosos y las letras de código se distinguen sin ambigüedad (0/O, 1/l/I).",
+    "keyCharacteristics": [
+      "Bandas horizontales a sangre que alternan tinta, papel y flúor; nada flota en tarjetas suaves.",
+      "Letras de cartel: Big Shoulders 900, condensadas, en mayúsculas, con relleno degradado flúor solo en titulares de display.",
+      "Cinco tintas flúor con significado fijo: cada fase del compilador tiene una y cada sección del sitio otra.",
+      "Esquinas rectas. Un afiche no tiene radios.",
+      "Texto de lectura en Atkinson Hyperlegible, diseñada para máxima legibilidad."
+    ],
+    "rules": [
+      {
+        "name": "La Regla de la Tinta Negra",
+        "body": "Todo texto sobre una superficie flúor es Tinta (#120E17). El blanco sobre flúor no alcanza contraste AA. Sin excepciones.",
+        "section": "visual"
+      },
+      {
+        "name": "La Regla de las Fases",
+        "body": "Amarillo es léxico, celeste es sintáctico, naranja es semántico, verde es ejecución y fucsia es límite. Un color de fase solo aparece donde se habla de esa fase o de su sección. No se recolorea por decoración.",
+        "section": "visual"
+      },
+      {
+        "name": "La Regla del Flúor Escaso en el Taller",
+        "body": "En el editor y la documentación, el flúor ocupa como mucho el 10% de la pantalla: botón Ejecutar, cinta de sección, etiquetas de fase y diagnósticos. El resto es tinta o papel.",
+        "section": "visual"
+      },
+      {
+        "name": "La Regla del Degradado de Cartel",
+        "body": "El relleno degradado (`background-clip: text`) se permite solo en tipografía Cartel o Titular, siempre sobre una banda Tinta. Es el gesto nativo del afiche chicha y no se usa como adorno. Nunca en párrafos, botones ni superficies.",
+        "section": "visual"
+      },
+      {
+        "name": "La Regla del Mono Honesto",
+        "body": "La fuente monoespaciada aparece solo con código, tokens, posiciones o salida del programa. Nunca como estilo de \"aspecto técnico\".",
+        "section": "visual"
+      },
+      {
+        "name": "La Regla del Afiche Plano",
+        "body": "Ningún botón, panel ni tarjeta lleva `box-shadow`. El estado se comunica con un cambio de tinta, no con elevación.",
+        "section": "visual"
+      }
+    ],
+    "dos": [
+      "**Do** usar Tinta (#120E17) como texto sobre cualquier fondo flúor.",
+      "**Do** mantener cada color de fase atado a su fase en todas las páginas (Regla de las Fases).",
+      "**Do** usar el degradado amarillo → naranja → fucsia solo en letras de Cartel o Titular sobre banda Tinta.",
+      "**Do** mostrar siempre la categoría, la línea y la columna de un error con texto, además del color.",
+      "**Do** respetar `prefers-reduced-motion`: la función en vivo de la landing muestra el resultado final sin animación.",
+      "**Do** usar datos reales del compilador (tokens, salida, diagnósticos) en las demostraciones."
+    ],
+    "donts": [
+      "**Don't** poner texto blanco sobre fucsia, naranja, verde, celeste ni amarillo.",
+      "**Don't** usar `box-shadow`, `border-radius` mayor de 3px, vidrio ni desenfoque.",
+      "**Don't** llevar el volumen de cartel (letras gigantes, bandas flúor) dentro del área de trabajo del editor.",
+      "**Don't** inventar usuarios, cifras de adopción, testimonios ni funciones que el compilador no tiene.",
+      "**Don't** usar Mono para prosa o etiquetas decorativas."
+    ]
+  }
+}

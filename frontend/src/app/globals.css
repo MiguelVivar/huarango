@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-fucsia: #ff2d8f;
+  --color-tinta: #120e17;
+  --color-tinta-2: #1c1622;
+  --color-tinta-3: #2e2638;
+  --color-papel: #fbfaf6;
+  --color-papel-2: #efece3;
+  --color-humo: #564e60;
+  --color-humo-claro: #b9afc4;
+  --color-amarillo: #ffe300;
+  --color-naranja: #ff7a00;
+  --color-verde: #2bf27a;
+  --color-celeste: #20c4ff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-cartel: var(--font-big-shoulders), Impact, sans-serif;
+  --font-cuerpo: var(--font-atkinson), system-ui, sans-serif;
+  --font-codigo: var(--font-atkinson-mono), Consolas, monospace;
+
+  --text-cartel: clamp(4.5rem, 19.5vw, 17.5rem);
+  --text-cartel--line-height: 0.82;
+  --text-titular: clamp(2.5rem, 6vw, 5rem);
+  --text-titular--line-height: 0.9;
+  --text-titulo: 1.75rem;
+  --text-titulo--line-height: 1;
+  --text-etiqueta: 1rem;
+  --text-etiqueta--line-height: 1;
+  --text-cuerpo: 1.0625rem;
+  --text-cuerpo--line-height: 1.6;
+  --text-cuerpo-sm: 0.9375rem;
+  --text-cuerpo-sm--line-height: 1.5;
+  --text-codigo: 0.9375rem;
+  --text-codigo--line-height: 1.6;
+
+  --radius-sm: 3px;
+  --spacing-banda: 120px;
+  --container-contenido: 1240px;
+  --container-lectura: 68ch;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Barras finas y sin botones de flecha en todo el sitio (Windows mostraba flechas clásicas). */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #564e60 transparent;
+  }
+
+  body {
+    background: var(--color-tinta);
+    color: var(--color-papel);
+    font-family: var(--font-cuerpo);
+    font-size: var(--text-cuerpo);
+    line-height: var(--text-cuerpo--line-height);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-amarillo);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-fucsia);
+    color: var(--color-tinta);
+  }
+
+  /* Línea señalada al hacer clic en un nodo del árbol o del diagrama de flujo. */
+  .linea-senalada {
+    background: rgb(255 227 0 / 0.16);
+  }
+  .margen-senalado {
+    background: var(--color-amarillo);
+    width: 4px !important;
+    margin-left: 3px;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+}
+
+@utility sin-barra {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility contenedor {
+  width: 100%;
+  max-width: var(--container-contenido);
+  margin-inline: auto;
+  padding-inline: 24px;
+  @media (width >= 64rem) {
+    padding-inline: 40px;
+  }
+}
+
+@utility letra-cartel {
+  font-family: var(--font-cartel);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+@utility etiqueta {
+  font-family: var(--font-cartel);
+  font-weight: 800;
+  font-size: var(--text-etiqueta);
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* Relleno degradado de afiche chicha: solo letras de cartel sobre banda tinta (DESIGN.md). */
+@utility degradado-chicha {
+  background-image: linear-gradient(180deg, #ffe300 8%, #ff7a00 52%, #ff2d8f 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* Las tildes de las mayúsculas sobresalen del renglón y el recorte las borraría. */
+  padding-top: 0.14em;
+  margin-top: -0.14em;
+}
+
+@utility degradado-frio {
+  background-image: linear-gradient(180deg, #2bf27a 10%, #20c4ff 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* Las tildes de las mayúsculas sobresalen del renglón y el recorte las borraría. */
+  padding-top: 0.14em;
+  margin-top: -0.14em;
+}
+
+@utility sombra-letra {
+  text-shadow: 0.045em 0.045em 0 #fbfaf6;
+}
+
+@keyframes encender {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes cartel-entrada {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animar-cartel {
+    animation: cartel-entrada 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}

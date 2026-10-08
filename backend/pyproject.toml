@@ -1,0 +1,31 @@
+[project]
+name = "compilador-integrador-backend"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.142,<0.143",
+    "ply==3.11",
+    "pydantic-settings>=2.15,<3",
+    "uvicorn[standard]>=0.54,<0.55",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28,<0.29",
+    "pytest>=9.1,<10",
+    "ruff>=0.16,<0.17",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"compilador/lexer.py" = ["N816"]
+"compilador/parser.py" = ["E501"]

@@ -1,0 +1,219 @@
+"use client";
+
+import { loader, type Monaco } from "@monaco-editor/react";
+import type { editor } from "monaco-editor";
+import { useEffect, useRef, useState } from "react";
+
+import type { Diagnostico } from "@/lib/api";
+import { LENGUAJE, configuracion, monarch } from "@/lib/lenguaje";
+
+loader.config({ paths: { vs: "/monaco/vs" } });
+
+export type Salto = { linea: number; vez: number };
+
+type Props = {
+  valor: string;
+  diagnosticos: Diagnostico[];
+  alCambiar: (valor: string) => void;
+  alEjecutar: () => void;
+  enfocar?: boolean;
+  salto?: Salto | null;
+};
+
+function registrarLenguaje(monaco: Monaco) {
+  if (!monaco.languages.getLanguages().some((l: { id: string }) => l.id === LENGUAJE)) {
+    monaco.languages.register({ id: LENGUAJE });
+    monaco.languages.setMonarchTokensProvider(LENGUAJE, monarch);
+    monaco.languages.setLanguageConfiguration(LENGUAJE, configuracion);
+  }
+  monaco.editor.defineTheme("cartel", {
+    base: "vs-dark",
+    inherit: false,
+    rules: [
+      { token: "", foreground: "FBFAF6" },
+      { token: "keyword", foreground: "FFE300", fontStyle: "bold" },
+      { token: "predefined", foreground: "2BF27A" },
+      { token: "identifier", foreground: "FBFAF6" },
+      { token: "number", foreground: "20C4FF" },
+      { token: "number.float", foreground: "20C4FF" },
+      { token: "string", foreground: "FF9A3D" },
+      { token: "string.invalid", foreground: "FF2D8F", fontStyle: "underline" },
+      { token: "operator", foreground: "FF5FA8" },
+      { token: "delimiter", foreground: "B9AFC4" },
+      { token: "delimiter.bracket", foreground: "B9AFC4" },
+    ],
+    colors: {
+      "editor.background": "#1C1622",
+      "editor.foreground": "#FBFAF6",
+      "editor.lineHighlightBackground": "#2E2638",
+      "editor.lineHighlightBorder": "#2E2638",
+      "editorLineNumber.foreground": "#91869E",
+      "editorLineNumber.activeForeground": "#FFE300",
+      "editorCursor.foreground": "#FFE300",
+      "editor.selectionBackground": "#FF2D8F55",
+      "editor.inactiveSelectionBackground": "#FF2D8F30",
+      "editorIndentGuide.background1": "#2E2638",
+      "editorIndentGuide.activeBackground1": "#564E60",
+      "editorBracketMatch.background": "#FFE30033",
+      "editorBracketMatch.border": "#FFE300",
+      "editorError.foreground": "#FF2D8F",
+      "editorOverviewRuler.errorForeground": "#FF2D8F",
+      "editorGutter.background": "#1C1622",
+      "scrollbarSlider.background": "#56506066",
+      "scrollbarSlider.hoverBackground": "#564E60",
+      "editorWidget.background": "#120E17",
+      "editorWidget.border": "#FF2D8F",
+      "editorHoverWidget.background": "#120E17",
+      "editorHoverWidget.border": "#FF2D8F",
+      focusBorder: "#00000000",
+    },
+  });
+}
+
+const OPCIONES: editor.IStandaloneEditorConstructionOptions = {
+  theme: "cartel",
+  fontFamily: "var(--font-atkinson-mono), Consolas, monospace",
+  fontSize: 16,
+  lineHeight: 26,
+  minimap: { enabled: false },
+  scrollBeyondLastLine: false,
+  padding: { top: 20, bottom: 20 },
+  tabSize: 4,
+  renderLineHighlight: "line",
+  occurrencesHighlight: "off",
+  selectionHighlight: false,
+  matchBrackets: "near",
+  automaticLayout: true,
+  wordBasedSuggestions: "off",
+  quickSuggestions: false,
+  fixedOverflowWidgets: true,
+  overviewRulerBorder: false,
+  hideCursorInOverviewRuler: true,
+  lineNumbersMinChars: 3,
+  scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
+  ariaLabel: "Editor de código Huarango",
+};
+
+/*
+ * Envoltorio propio de Monaco. Next 16 con cacheComponents oculta las páginas con <Activity> en vez de
+ * desmontarlas: los efectos se limpian al salir y vuelven a ejecutarse al regresar. El componente de
+ * @monaco-editor/react destruía el editor en la limpieza pero lo reutilizaba al volver, y Monaco lanzaba
+ * "InstantiationService has been disposed", lo que tumbaba la página. Aquí el editor se crea en el
+ * efecto y se destruye en su limpieza, sin reutilizar nunca una instancia ya destruida.
+ */
+export default function EditorCodigo({ valor, diagnosticos, alCambiar, alEjecutar, enfocar = true, salto }: Props) {
+  const contenedor = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+  const monacoRef = useRef<Monaco | null>(null);
+  const valorRef = useRef(valor);
+  const alCambiarRef = useRef(alCambiar);
+  const alEjecutarRef = useRef(alEjecutar);
+  const enfocarRef = useRef(enfocar);
+  const decoraciones = useRef<editor.IEditorDecorationsCollection | null>(null);
+  const [listo, setListo] = useState(false);
+
+  useEffect(() => {
+    valorRef.current = valor;
+    alCambiarRef.current = alCambiar;
+    alEjecutarRef.current = alEjecutar;
+    enfocarRef.current = enfocar;
+  });
+
+  useEffect(() => {
+    let destruido = false;
+    let instancia: editor.IStandaloneCodeEditor | null = null;
+    loader
+      .init()
+      .then((monaco) => {
+        if (destruido || !contenedor.current) return;
+        registrarLenguaje(monaco);
+        const modelo = monaco.editor.createModel(valorRef.current, LENGUAJE);
+        const creado = monaco.editor.create(contenedor.current, { ...OPCIONES, model: modelo });
+        instancia = creado;
+        creado.onDidChangeModelContent(() => {
+          const texto = creado.getValue();
+          if (texto !== valorRef.current) {
+            valorRef.current = texto;
+            alCambiarRef.current(texto);
+          }
+        });
+        creado.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => alEjecutarRef.current());
+        editorRef.current = creado;
+        monacoRef.current = monaco;
+        decoraciones.current = creado.createDecorationsCollection();
+        if (enfocarRef.current) creado.focus();
+        document.fonts?.ready.then(() => {
+          if (!destruido) monaco.editor.remeasureFonts();
+        });
+        setListo(true);
+      })
+      .catch((error: { type?: string }) => {
+        if (error?.type !== "cancelation") console.error("No se pudo cargar el editor", error);
+      });
+
+    return () => {
+      destruido = true;
+      const modelo = instancia?.getModel();
+      instancia?.dispose();
+      modelo?.dispose();
+      editorRef.current = null;
+      decoraciones.current = null;
+      setListo(false);
+    };
+  }, []);
+
+  useEffect(() => {
+    const instancia = editorRef.current;
+    if (!listo || !instancia) return;
+    if (instancia.getValue() !== valor) {
+      const modelo = instancia.getModel();
+      if (!modelo) return;
+      valorRef.current = valor;
+      instancia.executeEdits("externo", [{ range: modelo.getFullModelRange(), text: valor, forceMoveMarkers: true }]);
+      instancia.pushUndoStop();
+    }
+  }, [valor, listo]);
+
+  useEffect(() => {
+    const monaco = monacoRef.current;
+    const modelo = editorRef.current?.getModel();
+    if (!listo || !monaco || !modelo) return;
+    const marcas = diagnosticos
+      .filter((d) => d.linea !== null && d.columna !== null)
+      .map((d) => ({
+        severity: monaco.MarkerSeverity.Error,
+        message: d.mensaje,
+        startLineNumber: d.linea!,
+        startColumn: d.columna!,
+        endLineNumber: d.linea!,
+        endColumn: d.columna! + Math.max(1, d.longitud),
+      }));
+    monaco.editor.setModelMarkers(modelo, "compilador", marcas);
+    if (marcas[0]) editorRef.current?.revealLineInCenterIfOutsideViewport(marcas[0].startLineNumber);
+  }, [diagnosticos, listo]);
+
+  useEffect(() => {
+    const instancia = editorRef.current;
+    const monaco = monacoRef.current;
+    if (!listo || !instancia || !monaco || !salto) return;
+    const modelo = instancia.getModel();
+    if (!modelo || salto.linea < 1 || salto.linea > modelo.getLineCount()) return;
+    instancia.revealLineInCenter(salto.linea);
+    instancia.setPosition({ lineNumber: salto.linea, column: modelo.getLineFirstNonWhitespaceColumn(salto.linea) || 1 });
+    decoraciones.current?.set([
+      {
+        range: new monaco.Range(salto.linea, 1, salto.linea, 1),
+        options: { isWholeLine: true, className: "linea-senalada", linesDecorationsClassName: "margen-senalado" },
+      },
+    ]);
+    const espera = window.setTimeout(() => decoraciones.current?.clear(), 1600);
+    return () => window.clearTimeout(espera);
+  }, [salto, listo]);
+
+  return (
+    <div className="relative h-full w-full">
+      <div ref={contenedor} className="h-full w-full" />
+      {!listo && <div className="absolute inset-0 p-6 font-codigo text-codigo text-humo-claro">Preparando el editor…</div>}
+    </div>
+  );
+}

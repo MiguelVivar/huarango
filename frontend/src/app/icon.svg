@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Huarango">
+  <defs>
+    <linearGradient id="cartel" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#FFE300"/>
+      <stop offset="0.52" stop-color="#FF7A00"/>
+      <stop offset="1" stop-color="#FF2D8F"/>
+    </linearGradient>
+  </defs>
+  <rect width="48" height="48" fill="#120E17"/>
+  <path d="M7 8h9v12h16V8h9v32h-9V28H16v12H7z" fill="url(#cartel)"/>
+  <path d="m39 2 1.4 3.4L44 5.7l-2.7 2.4.9 3.6L39 9.8l-3.2 1.9.9-3.6L34 5.7l3.6-.3z" fill="#2BF27A"/>
+</svg>
