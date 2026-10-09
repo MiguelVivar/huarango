@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import CodigoResaltado from "@/components/codigo-resaltado";
 import Paneles from "@/components/paneles";
-import { Diagnostico } from "@/components/resultados";
+import Terminal from "@/components/terminal";
 import { EJEMPLOS, type Ejemplo } from "@/lib/contenido";
 import { useEjecucion } from "@/lib/ejecucion";
 import { FONDO } from "@/lib/tintas";
@@ -92,24 +92,17 @@ export default function Ejemplos() {
           <CodigoResaltado codigo={elegido.codigo} />
           <div className="border-t-2 border-tinta-3 px-5 py-5">
             <p className="etiqueta mb-3 text-[0.8125rem] text-humo-claro">Resultado real</p>
-            {ejecutando && <p className="etiqueta text-verde">Compilando…</p>}
-            {errorConexion && <Diagnostico categoria="conexion" mensaje={errorConexion} />}
-            {!ejecutando && respuesta && (
-              <div className="flex flex-col gap-4">
-                {respuesta.salida.length > 0 && (
-                  <pre className="whitespace-pre-wrap font-codigo text-[1.0625rem] leading-relaxed text-papel">
-                    {respuesta.salida.join("\n")}
-                  </pre>
-                )}
-                {respuesta.registros.length > 0 && (
-                  <p className="text-cuerpo-sm text-humo-claro">
-                    {respuesta.registros.length} filas en el panel Registros.
-                  </p>
-                )}
-                {respuesta.diagnosticos.map((d, i) => (
-                  <Diagnostico key={i} categoria={d.categoria} mensaje={d.mensaje} linea={d.linea} columna={d.columna} />
-                ))}
-              </div>
+            <Terminal
+              respuesta={respuesta}
+              errorConexion={errorConexion}
+              ejecutando={ejecutando}
+              archivo={`${elegido.id}.hua`}
+              compacta
+            />
+            {!ejecutando && respuesta && respuesta.registros.length > 0 && (
+              <p className="mt-3 text-cuerpo-sm text-humo-claro">
+                {respuesta.registros.length} filas en el panel Registros del editor.
+              </p>
             )}
           </div>
         </div>

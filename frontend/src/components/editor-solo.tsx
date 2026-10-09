@@ -9,6 +9,7 @@ import BotonEjecutar from "@/components/boton-ejecutar";
 import type { Salto } from "@/components/editor-codigo";
 import Paneles from "@/components/paneles";
 import Resultados from "@/components/resultados";
+import { exportar, importar, nombreDeArchivo } from "@/lib/archivos";
 import { EJEMPLOS, PROGRAMA_INICIAL, buscarEjemplo } from "@/lib/contenido";
 import { borrarLocal, guardarLocal, leerLocal, useEjecucion } from "@/lib/ejecucion";
 
@@ -35,6 +36,9 @@ export default function EditorSolo() {
   const [salto, setSalto] = useState<Salto | null>(null);
   const { respuesta, errorConexion, ejecutando, correr, limpiar } = useEjecucion({ traza: true });
   const zonaResultados = useRef<HTMLDivElement>(null);
+  const selectorArchivo = useRef<HTMLInputElement>(null);
+  const [arrastrando, setArrastrando] = useState(false);
+  const [archivo, setArchivo] = useState<string | null>(null);
   const saltar = useCallback((linea: number) => setSalto((s) => ({ linea, vez: (s?.vez ?? 0) + 1 })), []);
 
   useEffect(() => {
@@ -64,15 +68,41 @@ export default function EditorSolo() {
     if (!ejemplo) return;
     cambiar(ejemplo.codigo);
     setOrigen(ejemplo.titulo);
+    setArchivo(null);
+  };
+
+  const avisar = (texto: string, ms = 3000) => {
+    setAviso(texto);
+    window.setTimeout(() => setAviso((actual) => (actual === texto ? null : actual)), ms);
   };
 
   const borrar = () => {
     borrarLocal(CLAVE_EDITOR);
     setCodigo(PROGRAMA_INICIAL);
     setOrigen(null);
+    setArchivo(null);
     limpiar();
-    setAviso("Borrador eliminado de este navegador.");
-    window.setTimeout(() => setAviso(null), 3000);
+    avisar("Borrador eliminado de este navegador.");
+  };
+
+  const nombreActual = archivo ?? nombreDeArchivo(origen);
+
+  const descargar = () => {
+    exportar(codigo, nombreActual);
+    avisar(`Descargado como ${nombreActual}.`);
+  };
+
+  const abrir = async (elegido: File | undefined) => {
+    if (!elegido) return;
+    const resultado = await importar(elegido);
+    if ("error" in resultado) {
+      avisar(resultado.error, 6000);
+      return;
+    }
+    cambiar(resultado.codigo);
+    setOrigen(resultado.nombre);
+    setArchivo(resultado.nombre.toLowerCase().endsWith(".hua") ? resultado.nombre : nombreDeArchivo(resultado.nombre.replace(/\.[^.]+$/, "")));
+    avisar(`Importado ${resultado.nombre}: ejecútalo con Ctrl + Enter.`);
   };
 
   const lineas = codigo.split("\n").length;
@@ -85,7 +115,7 @@ export default function EditorSolo() {
           <h1 className="letra-cartel text-[1.75rem] leading-none text-papel">Editor</h1>
           <span className="truncate text-cuerpo-sm text-humo-claro">{origen ?? "Tu programa"}</span>
         </div>
-        <label className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+        <label className="flex min-w-0 basis-full items-center gap-2 sm:basis-auto">
           <span className="etiqueta text-[0.8125rem] text-humo-claro">Cargar</span>
           <select
             value=""
@@ -102,21 +132,72 @@ export default function EditorSolo() {
             ))}
           </select>
         </label>
-        <button
-          type="button"
-          onClick={borrar}
-          className="etiqueta border-2 border-tinta-3 px-4 py-2.5 text-humo-claro transition-colors hover:border-fucsia hover:text-papel"
-        >
-          <span className="sm:hidden">Borrar</span>
-          <span className="hidden sm:inline">Borrar borrador</span>
-        </button>
+        <div className="flex basis-full gap-2 sm:basis-auto [&>button]:flex-1 sm:[&>button]:flex-none">
+          <input
+            ref={selectorArchivo}
+            type="file"
+            accept=".hua,.txt,text/plain"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(e) => {
+              void abrir(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => selectorArchivo.current?.click()}
+            title="Abrir un archivo .hua o .txt (también puedes soltarlo sobre el editor)"
+            className="etiqueta border-2 border-tinta-3 px-4 py-2.5 text-humo-claro transition-colors hover:border-celeste hover:text-papel"
+          >
+            Importar
+          </button>
+          <button
+            type="button"
+            onClick={descargar}
+            title={`Descargar el programa como ${nombreActual}`}
+            className="etiqueta border-2 border-tinta-3 px-4 py-2.5 text-humo-claro transition-colors hover:border-verde hover:text-papel"
+          >
+            Exportar
+          </button>
+          <button
+            type="button"
+            onClick={borrar}
+            className="etiqueta border-2 border-tinta-3 px-4 py-2.5 text-humo-claro transition-colors hover:border-fucsia hover:text-papel"
+          >
+            <span className="xl:hidden">Borrar</span>
+            <span className="hidden xl:inline">Borrar borrador</span>
+          </button>
+        </div>
         <div className="w-full sm:w-auto [&>button]:w-full [&>button]:justify-center">
           <BotonEjecutar alPulsar={ejecutarActual} ejecutando={ejecutando} />
         </div>
       </div>
 
       <Paneles id="editor" iniciales={[57, 43]} minimos={[320, 340]} className="min-h-0">
-        <div className="h-[55dvh] min-h-[300px] bg-tinta-2 lg:h-full lg:min-h-0">
+        <div
+          className="relative h-[55dvh] min-h-[300px] bg-tinta-2 lg:h-full lg:min-h-0"
+          onDragOver={(e) => {
+            if (!e.dataTransfer.types.includes("Files")) return;
+            e.preventDefault();
+            setArrastrando(true);
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setArrastrando(false);
+          }}
+          onDrop={(e) => {
+            if (!e.dataTransfer.types.includes("Files")) return;
+            e.preventDefault();
+            setArrastrando(false);
+            void abrir(e.dataTransfer.files[0]);
+          }}
+        >
+          {arrastrando && (
+            <div className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center border-4 border-dashed border-celeste bg-tinta/85">
+              <p className="etiqueta text-celeste">Suelta el archivo .hua para abrirlo</p>
+            </div>
+          )}
           <EditorCodigo
             valor={codigo}
             diagnosticos={diagnosticos}
@@ -131,6 +212,7 @@ export default function EditorSolo() {
             respuesta={respuesta}
             errorConexion={errorConexion}
             ejecutando={ejecutando}
+            archivo={nombreActual}
             conDiagramas
             alSaltar={saltar}
           />

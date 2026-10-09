@@ -171,7 +171,13 @@ export default function Aprende() {
       </div>
 
       <div className="flex min-h-[420px] flex-col border-t-2 border-tinta-3 lg:h-full lg:min-h-0 lg:border-t-0">
-        <Resultados respuesta={respuesta} errorConexion={errorConexion} ejecutando={ejecutando} mensajeLogro={logro} />
+        <Resultados
+          respuesta={respuesta}
+          errorConexion={errorConexion}
+          ejecutando={ejecutando}
+          mensajeLogro={logro}
+          archivo={`${paso.id}.hua`}
+        />
         <div className="bg-papel px-6 py-5 text-humo lg:hidden">
           <p className="text-cuerpo-sm">Los ejercicios y el progreso se guardan solo en este navegador.</p>
           <button type="button" onClick={borrarAprendizaje} className="mt-2 text-cuerpo-sm underline decoration-2 underline-offset-4 hover:text-tinta">
