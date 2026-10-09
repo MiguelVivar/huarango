@@ -63,8 +63,8 @@ export const PASOS: Paso[] = [
     tinta: "celeste",
     explicacion: [
       "Una variable guarda un valor con un nombre: nota1 = 15;",
-      "Operaciones: + suma, - resta, * multiplica, / divide, ^ potencia y raiz(x) saca la raíz cuadrada.",
-      "Primero se calcula ^, luego * y /, al final + y -. Los paréntesis cambian el orden.",
+      "Operaciones: + suma, - resta, * multiplica, / divide, // divide sin decimales, % da el residuo, ^ potencia y raiz(x) saca la raíz cuadrada.",
+      "Primero se calcula ^, luego * / // %, al final + y -. Los paréntesis cambian el orden.",
     ],
     reto: "Agrega una tercera nota y calcula el promedio de las tres.",
     codigo:
@@ -122,11 +122,11 @@ export const EJEMPLOS: Ejemplo[] = [
   {
     id: "cuentas",
     titulo: "La calculadora",
-    resumen: "Las seis operaciones con su precedencia: suma, resta, multiplicación, división, potencia y raíz.",
-    concepto: "+ - * / ^ raiz",
+    resumen: "Las ocho operaciones con su precedencia: suma, resta, multiplicación, división, división entera, residuo, potencia y raíz.",
+    concepto: "+ - * / // % ^ raiz",
     tinta: "celeste",
     codigo:
-      "INICIO\na = 12;\nb = 5;\nimprimir(a + b);\nimprimir(a - b);\nimprimir(a * b);\nimprimir(a / b);\nimprimir(2 ^ 3 ^ 2);\nimprimir(raiz(a * 3));\nimprimir((a + b) * 2);\nFIN\n",
+      "INICIO\na = 12;\nb = 5;\nimprimir(a + b);\nimprimir(a - b);\nimprimir(a * b);\nimprimir(a / b);\nimprimir(a // b);\nimprimir(a % b);\nimprimir(2 ^ 3 ^ 2);\nimprimir(raiz(a * 3));\nimprimir((a + b) * 2);\nFIN\n",
   },
   {
     id: "tabla",

@@ -13,7 +13,7 @@ CONFLICTO_SIN_RESOLVER = re.compile(r'^(\d+) (shift/reduce|reduce/reduce) confli
 DESCARTADAS = {
     'ignore_COMENTARIO_BLOQUE': 'Comentario de bloque: se descarta',
     'ignore_COMENTARIO_SIN_CERRAR': 'Error léxico: comentario sin cerrar',
-    'ignore_COMENTARIO_LINEA': 'Comentario de línea: se descarta',
+    'ignore_COMENTARIO_LINEA': 'Comentario de línea (#): se descarta',
     'ignore_NUMERO_MAL_FORMADO': 'Error léxico: número pegado a letras',
     'ignore_DECIMAL_INCOMPLETO': 'Error léxico: decimal sin parte entera o decimal',
     'newline': 'Salto de línea: suma una línea al contador y se descarta',

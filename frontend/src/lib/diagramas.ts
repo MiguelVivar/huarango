@@ -9,7 +9,7 @@ const ES_NODO = (v: unknown): v is NodoAST => typeof v === "object" && v !== nul
 
 /* ---------- Texto de una expresión (para etiquetas del diagrama de flujo) ---------- */
 
-const PRECEDENCIA: Record<string, number> = { "+": 1, "-": 1, "*": 2, "/": 2, "^": 4 };
+const PRECEDENCIA: Record<string, number> = { "+": 1, "-": 1, "*": 2, "/": 2, "//": 2, "%": 2, "^": 4 };
 
 export function textoDe(nodo: unknown): string {
   if (!ES_NODO(nodo)) return "";

@@ -17,7 +17,7 @@ MAX_PASOS_TRAZA = 4000
 # 1. PRECEDENCIA DE OPERADORES (de menor a mayor prioridad)
 precedence = (
     ('left', 'SUMA', 'RESTA'),
-    ('left', 'MULTIPLICACION', 'DIVISION'),
+    ('left', 'MULTIPLICACION', 'DIVISION', 'DIVISION_ENTERA', 'MODULO'),
     ('right', 'NEGATIVO'),
     ('right', 'POTENCIA'),
 )
@@ -29,7 +29,8 @@ simbolos = {
     'IMPRIMIR': 'imprimir', 'REGISTRAR': 'registrar', 'RAIZ': 'raiz',
     'IDENTIFICADOR': 'un nombre de variable', 'ENTERO': 'un número', 'DECIMAL': 'un número decimal',
     'CADENA': 'un texto entre comillas',
-    'SUMA': '+', 'RESTA': '-', 'MULTIPLICACION': '*', 'DIVISION': '/', 'POTENCIA': '^',
+    'SUMA': '+', 'RESTA': '-', 'MULTIPLICACION': '*', 'DIVISION': '/', 'DIVISION_ENTERA': '//',
+    'MODULO': '%', 'POTENCIA': '^',
     'ASIGNACION': '=', 'MAYOR': '>', 'MENOR': '<', 'MAYOR_IGUAL': '>=', 'MENOR_IGUAL': '<=',
     'IGUAL': '==', 'DIFERENTE': '!=', 'PARENTESIS_IZQ': '(', 'PARENTESIS_DER': ')',
     'LLAVE_IZQ': '{', 'LLAVE_DER': '}', 'PUNTO_COMA': ';', 'COMA': ',',
@@ -148,6 +149,8 @@ def p_expresion_binaria(p):
                  | expresion RESTA expresion
                  | expresion MULTIPLICACION expresion
                  | expresion DIVISION expresion
+                 | expresion DIVISION_ENTERA expresion
+                 | expresion MODULO expresion
                  | expresion POTENCIA expresion'''
     p[0] = arbol.OperacionBinaria(*posicion(p, 2), p[2], p[1], p[3])
 
@@ -277,6 +280,8 @@ def pista(hasta, tipos_esperados, encontrado=None):
         return " Sobra esta '}': no hay ningún bloque abierto que cerrar.", None, None
     if encontrado == 'PARENTESIS_DER' and 'PARENTESIS_IZQ' not in abiertos:
         return " Sobra este ')': no hay ningún paréntesis abierto que cerrar.", None, None
+    if encontrado == 'DIVISION_ENTERA' and 'DIVISION_ENTERA' not in tipos_esperados:
+        return " '//' es la división entera; los comentarios de una línea empiezan con '#'.", None, None
     if anterior is None and 'INICIO' in tipos_esperados:
         return " Falta INICIO al comienzo del programa.", None, 'INICIO'
     if abiertos and abiertos[-1] == 'PARENTESIS_IZQ' and 'PARENTESIS_DER' in tipos_esperados:

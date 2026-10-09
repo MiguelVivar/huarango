@@ -7,7 +7,7 @@ export const monarch: languages.IMonarchLanguage = {
   funciones: ["imprimir", "registrar", "raiz"],
   tokenizer: {
     root: [
-      [/\/\/.*$/, "comment"],
+      [/#.*$/, "comment"],
       [/\/\*/, "comment", "@comentario"],
       [/[0-9]+(\.[0-9]+)?[a-zA-Z_][a-zA-Z_0-9]*/, "invalid"],
       [/[0-9]+\.(?![0-9])|\.[0-9]+/, "invalid"],
@@ -16,7 +16,7 @@ export const monarch: languages.IMonarchLanguage = {
       [/[0-9]+/, "number"],
       [/"(?:[^"\\]|\\.)*$/, "string.invalid"],
       [/"/, "string", "@cadena"],
-      [/==|!=|>=|<=|[+\-*/^=<>]/, "operator"],
+      [/==|!=|>=|<=|\/\/|[+\-*/%^=<>]/, "operator"],
       [/[{}()]/, "@brackets"],
       [/[;,]/, "delimiter"],
     ],

@@ -310,7 +310,7 @@
       "izquierda": "expresion",
       "derecha": [
         "expresion",
-        "POTENCIA",
+        "DIVISION_ENTERA",
         "expresion"
       ]
     },
@@ -318,12 +318,30 @@
       "numero": 35,
       "izquierda": "expresion",
       "derecha": [
-        "RESTA",
+        "expresion",
+        "MODULO",
         "expresion"
       ]
     },
     {
       "numero": 36,
+      "izquierda": "expresion",
+      "derecha": [
+        "expresion",
+        "POTENCIA",
+        "expresion"
+      ]
+    },
+    {
+      "numero": 37,
+      "izquierda": "expresion",
+      "derecha": [
+        "RESTA",
+        "expresion"
+      ]
+    },
+    {
+      "numero": 38,
       "izquierda": "expresion",
       "derecha": [
         "RAIZ",
@@ -333,7 +351,7 @@
       ]
     },
     {
-      "numero": 37,
+      "numero": 39,
       "izquierda": "expresion",
       "derecha": [
         "PARENTESIS_IZQ",
@@ -342,28 +360,28 @@
       ]
     },
     {
-      "numero": 38,
+      "numero": 40,
       "izquierda": "expresion",
       "derecha": [
         "ENTERO"
       ]
     },
     {
-      "numero": 39,
+      "numero": 41,
       "izquierda": "expresion",
       "derecha": [
         "DECIMAL"
       ]
     },
     {
-      "numero": 40,
+      "numero": 42,
       "izquierda": "expresion",
       "derecha": [
         "CADENA"
       ]
     },
     {
-      "numero": 41,
+      "numero": 43,
       "izquierda": "expresion",
       "derecha": [
         "IDENTIFICADOR"
@@ -394,6 +412,8 @@
     "RESTA",
     "MULTIPLICACION",
     "DIVISION",
+    "DIVISION_ENTERA",
+    "MODULO",
     "POTENCIA",
     "ASIGNACION",
     "MAYOR",
@@ -429,7 +449,9 @@
       "asociatividad": "left",
       "tokens": [
         "MULTIPLICACION",
-        "DIVISION"
+        "DIVISION",
+        "DIVISION_ENTERA",
+        "MODULO"
       ]
     },
     {
@@ -445,12 +467,12 @@
       ]
     }
   ],
-  "estados": 91,
+  "estados": 95,
   "conflictos": {
     "desplazamiento_reduccion": 0,
     "reduccion_reduccion": 0
   },
-  "conflictos_resueltos_por_precedencia": 30,
+  "conflictos_resueltos_por_precedencia": 56,
   "lexer": [
     {
       "nombre": "MAYOR_IGUAL",
@@ -477,6 +499,12 @@
       "descripcion": null
     },
     {
+      "nombre": "DIVISION_ENTERA",
+      "patron": "//",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
       "nombre": "COMENTARIO_BLOQUE",
       "patron": "/\\*[\\s\\S]*?\\*/",
       "produce_token": false,
@@ -490,9 +518,9 @@
     },
     {
       "nombre": "COMENTARIO_LINEA",
-      "patron": "//[^\\n]*",
+      "patron": "\\#[^\\n]*",
       "produce_token": false,
-      "descripcion": "Comentario de línea: se descarta"
+      "descripcion": "Comentario de línea (#): se descarta"
     },
     {
       "nombre": "NUMERO_MAL_FORMADO",
@@ -587,6 +615,12 @@
     {
       "nombre": "DIVISION",
       "patron": "/",
+      "produce_token": true,
+      "descripcion": null
+    },
+    {
+      "nombre": "MODULO",
+      "patron": "%",
       "produce_token": true,
       "descripcion": null
     },

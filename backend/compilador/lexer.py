@@ -21,7 +21,7 @@ reservadas_sin_mayusculas = {palabra.lower(): palabra for palabra in reserved}
 # 2. TOKENS
 tokens = (
     'IDENTIFICADOR', 'ENTERO', 'DECIMAL', 'CADENA',
-    'SUMA', 'RESTA', 'MULTIPLICACION', 'DIVISION', 'POTENCIA',
+    'SUMA', 'RESTA', 'MULTIPLICACION', 'DIVISION', 'DIVISION_ENTERA', 'MODULO', 'POTENCIA',
     'ASIGNACION',
     'MAYOR', 'MENOR', 'MAYOR_IGUAL', 'MENOR_IGUAL', 'IGUAL', 'DIFERENTE',
     'PARENTESIS_IZQ', 'PARENTESIS_DER', 'LLAVE_IZQ', 'LLAVE_DER', 'PUNTO_COMA', 'COMA',
@@ -32,6 +32,7 @@ t_SUMA = r'\+'
 t_RESTA = r'-'
 t_MULTIPLICACION = r'\*'
 t_DIVISION = r'/'
+t_MODULO = r'%'
 t_POTENCIA = r'\^'
 t_ASIGNACION = r'='
 t_MAYOR = r'>'
@@ -65,7 +66,23 @@ def t_DIFERENTE(t):
     return t
 
 
-# 5. COMENTARIOS (se descartan; el de bloque puede ocupar varias líneas)
+def t_DIVISION_ENTERA(t):
+    r'//'
+    # Donde empieza una instrucción (inicio de línea o tras ';', '{', '}') no puede ir una división:
+    # es un comentario escrito como en C o Java. Se reporta y se salta el resto de la línea.
+    texto = t.lexer.lexdata
+    inicio_linea = texto.rfind('\n', 0, t.lexpos) + 1
+    previo = texto[inicio_linea:t.lexpos].rstrip()
+    if previo == '' or previo[-1] in ';{}':
+        fin_linea = texto.find('\n', t.lexpos)
+        t.lexer.lexpos = len(texto) if fin_linea == -1 else fin_linea
+        registrar_error(t, "'//' es la división entera, no un comentario: "
+                           "los comentarios de una línea empiezan con '#'", 2)
+        return None
+    return t
+
+
+# 5. COMENTARIOS (se descartan; el de línea usa '#' porque '//' es la división entera)
 def t_ignore_COMENTARIO_BLOQUE(t):
     r'/\*[\s\S]*?\*/'
     t.lexer.lineno += t.value.count('\n')
@@ -78,7 +95,7 @@ def t_ignore_COMENTARIO_SIN_CERRAR(t):
 
 
 def t_ignore_COMENTARIO_LINEA(t):
-    r'//[^\n]*'
+    r'\#[^\n]*'
 
 
 # 6. NÚMEROS MAL FORMADOS (van antes que los válidos para reconocer el lexema completo)

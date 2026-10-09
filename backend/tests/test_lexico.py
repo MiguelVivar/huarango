@@ -16,7 +16,7 @@ def unico_error(codigo):
 
 
 def test_comentario_de_linea_se_descarta():
-    assert tipos('x = 1; // nota del alumno\ny = 2;') == [
+    assert tipos('x = 1; # nota del alumno\ny = 2;') == [
         'IDENTIFICADOR', 'ASIGNACION', 'ENTERO', 'PUNTO_COMA', 'IDENTIFICADOR', 'ASIGNACION', 'ENTERO', 'PUNTO_COMA']
 
 
@@ -28,7 +28,28 @@ def test_comentario_de_bloque_cuenta_sus_lineas():
 
 def test_division_y_comentarios_no_se_confunden():
     assert tipos('8 / 2') == ['ENTERO', 'DIVISION', 'ENTERO']
+    assert tipos('8 // 2') == ['ENTERO', 'DIVISION_ENTERA', 'ENTERO']
+    assert tipos('8 % 2') == ['ENTERO', 'MODULO', 'ENTERO']
     assert tipos('x = 1/*c*/+2') == ['IDENTIFICADOR', 'ASIGNACION', 'ENTERO', 'SUMA', 'ENTERO']
+    assert tipos('x = 7 // 2; # resto') == ['IDENTIFICADOR', 'ASIGNACION', 'ENTERO', 'DIVISION_ENTERA', 'ENTERO',
+                                            'PUNTO_COMA']
+
+
+def test_dentro_de_un_texto_no_hay_operadores_ni_comentarios():
+    encontrados, errores = tokenizar('"50 % // # /* nada */"')
+    assert errores == []
+    assert [(t['tipo'], t['valor']) for t in encontrados] == [('CADENA', '50 % // # /* nada */')]
+
+
+@pytest.mark.parametrize('codigo, columna', [
+    ('// comentario al estilo de C', 1),
+    ('x = 1; // al final de la instrucción', 8),
+    ('SI (1 == 1) { // dentro del bloque', 15),
+])
+def test_doble_barra_donde_empieza_una_instruccion_es_un_comentario_mal_escrito(codigo, columna):
+    error = unico_error(codigo + '\ny = 2;')
+    assert (error.categoria, error.linea, error.columna, error.longitud) == ('lexico', 1, columna, 2)
+    assert "'#'" in error.mensaje
 
 
 def test_comentario_sin_cerrar():

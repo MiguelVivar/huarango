@@ -121,9 +121,13 @@ def t_MAYOR_IGUAL(t):
     r'>='
     return t
 
+def t_DIVISION_ENTERA(t):
+    r'//'
+    ...
+
 # 5. COMENTARIOS (se descartan: no producen token)
 def t_ignore_COMENTARIO_LINEA(t):
-    r'//[^\\n]*'
+    r'\\#[^\\n]*'
 
 # 6. NÚMEROS MAL FORMADOS (antes que los válidos)
 def t_ignore_NUMERO_MAL_FORMADO(t):
@@ -146,7 +150,7 @@ def t_IDENTIFICADOR(t):
 
 const PRECEDENCIA = `precedence = (
     ('left', 'SUMA', 'RESTA'),
-    ('left', 'MULTIPLICACION', 'DIVISION'),
+    ('left', 'MULTIPLICACION', 'DIVISION', 'DIVISION_ENTERA', 'MODULO'),
     ('right', 'NEGATIVO'),
     ('right', 'POTENCIA'),
 )`;
@@ -289,17 +293,24 @@ export default function Docs() {
               ningún token, así que no cambia lo que hace el programa.
             </p>
             <CodigoResaltado
-              codigo={'INICIO\n// Esto es un comentario de una línea\nnota = 15; // también puede ir al final\n/* Un comentario de bloque\n   puede ocupar varias líneas */\nimprimir(nota);\nFIN'}
+              codigo={'INICIO\n# Esto es un comentario de una línea\nnota = 15; # también puede ir al final\n/* Un comentario de bloque\n   puede ocupar varias líneas */\nimprimir(nota);\nFIN'}
             />
             <Tabla
               cabeceras={["Forma", "Alcance"]}
               monoCols={[0]}
               filas={[
-                ["// …", "Desde las dos barras hasta el final de la línea."],
+                ["# …", "Desde el # hasta el final de la línea."],
                 ["/* … */", "Todo lo que esté entre /* y */, aunque ocupe varias líneas. Si falta */, es un error léxico."],
               ]}
             />
-            <Probar codigo={'INICIO\n// Calculo del doble\nx = 21; /* valor inicial */\nimprimir(x * 2);\nFIN\n'} />
+            <p>
+              <Mono>{"//"}</Mono> no es un comentario: es la <a href="#operadores" className="underline decoration-celeste decoration-2 underline-offset-4">división entera</a>.
+              Si escribes <Mono>{"//"}</Mono> donde empieza una instrucción (al inicio de la línea o después de <Mono>;</Mono>,{" "}
+              <Mono>{"{"}</Mono> o <Mono>{"}"}</Mono>), el analizador léxico avisa que los comentarios de una línea se escriben con{" "}
+              <Mono>#</Mono>. Dentro de un texto entre comillas, <Mono>#</Mono>, <Mono>{"//"}</Mono> y <Mono>{"/*"}</Mono> son letras
+              como cualquier otra.
+            </p>
+            <Probar codigo={'INICIO\n# Calculo del doble\nx = 21; /* valor inicial */\nimprimir(x * 2);\nimprimir(x // 2); # división entera\nFIN\n'} />
           </Seccion>
 
           <Seccion id="valores" titulo="Valores y variables">
@@ -346,15 +357,20 @@ export default function Docs() {
                 ["-", "RESTA", "Resta o cambia el signo", "7 - 2 → 5"],
                 ["*", "MULTIPLICACION", "Multiplica", "4 * 2 → 8"],
                 ["/", "DIVISION", "Divide; el resultado siempre es decimal", "8 / 2 → 4.0"],
+                ["//", "DIVISION_ENTERA", "Divide y redondea hacia abajo", "7 // 2 → 3"],
+                ["%", "MODULO", "Residuo (módulo) de la división; lleva el signo del divisor", "7 % 2 → 1"],
                 ["^", "POTENCIA", "Potencia; se agrupa de derecha a izquierda", "2 ^ 3 ^ 2 → 512"],
                 ["raiz(x)", "RAIZ", "Raíz cuadrada", "raiz(16) → 4.0"],
               ]}
             />
             <p>
-              Orden de cálculo, de primero a último: <Mono>^</Mono>, el signo <Mono>-x</Mono>, luego <Mono>* /</Mono> y al final{" "}
-              <Mono>+ -</Mono>. Los paréntesis siempre se calculan antes.
+              Orden de cálculo, de primero a último: <Mono>^</Mono>, el signo <Mono>-x</Mono>, luego <Mono>{"* / // %"}</Mono> y al
+              final <Mono>+ -</Mono>. Los paréntesis siempre se calculan antes. <Mono>{"//"}</Mono> y <Mono>%</Mono> funcionan igual
+              que en Python: con negativos redondean hacia abajo (<Mono>{"-7 // 2"}</Mono> da <Mono>-4</Mono> y{" "}
+              <Mono>-7 % 2</Mono> da <Mono>1</Mono>), y con decimales devuelven decimal (<Mono>7.5 % 2</Mono> da{" "}
+              <Mono>1.5</Mono>). Dividir entre cero con cualquiera de los tres es un error de ejecución.
             </p>
-            <Probar codigo={"INICIO\nimprimir(2 + 3 * 4);\nimprimir((2 + 3) * 4);\nimprimir(2 ^ 3 ^ 2);\nFIN\n"} />
+            <Probar codigo={"INICIO\nimprimir(2 + 3 * 4);\nimprimir((2 + 3) * 4);\nimprimir(2 ^ 3 ^ 2);\nimprimir(17 // 5);\nimprimir(17 % 5);\nimprimir(17 // 5 * 5 + 17 % 5);\nFIN\n"} />
           </Seccion>
 
           <Seccion id="comparaciones" titulo="Comparaciones">
@@ -466,6 +482,7 @@ export default function Docs() {
                 ["x = .5;", "Decimal incompleto '.5': falta la parte entera, escribe 0.5"],
                 ['imprimir("a\\q");', "Secuencia de escape '\\q' no válida: usa \\\" \\\\ \\n o \\t"],
                 ["/* sin cerrar", "Comentario sin cerrar: falta '*/' para terminar el comentario"],
+                ["x = 1; // nota", "'//' es la división entera, no un comentario: los comentarios de una línea empiezan con '#'"],
               ]}
             />
             <p>
@@ -671,7 +688,7 @@ export default function Docs() {
             <div className="flex flex-col gap-px border-2 border-tinta bg-tinta">
               {(
                 [
-                  ["amarillo", "Léxico", "Un carácter que el lenguaje no reconoce, un número mal formado, una cadena o un comentario sin cerrar, una palabra clave mal escrita.", "x = 12abc;"],
+                  ["amarillo", "Léxico", "Un carácter que el lenguaje no reconoce, un número mal formado, una cadena o un comentario sin cerrar, // usado como comentario, una palabra clave mal escrita.", "x = 12abc;"],
                   ["celeste", "Sintáctico", "Los tokens no siguen la gramática: falta ;, ) o }. Se reportan varios en una pasada.", "x = 5"],
                   ["naranja", "Semántico", "Está bien escrito pero no tiene sentido.", "imprimir(y);   ← y no existe"],
                   ["verde", "Ejecución", "Algo falla al calcular.", "x = 1 / 0;"],

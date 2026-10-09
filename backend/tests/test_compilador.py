@@ -99,6 +99,16 @@ def test_palabra_reservada_no_es_identificador():
     ('raiz(16) + 1', '5.0'),
     ('raiz(2 * 8)', '4.0'),
     ('1.5 * 2', '3.0'),
+    ('7 // 2', '3'),
+    ('7 % 2', '1'),
+    ('-7 // 2', '-4'),
+    ('-7 % 2', '1'),
+    ('7.5 // 2', '3.0'),
+    ('7.5 % 2', '1.5'),
+    ('2 + 7 % 4 * 3', '11'),
+    ('20 // 3 * 3 + 20 % 3', '20'),
+    ('2 ^ 3 % 5', '3'),
+    ('(10 - 4) // 4', '1'),
 ])
 def test_aritmetica_precedencia_y_asociatividad(expresion, esperado):
     assert salida(f'imprimir({expresion});') == [esperado]
@@ -166,6 +176,11 @@ def test_cada_ejecucion_empieza_con_registros_vacios():
     (['imprimir(y);'], 'semantico', 2, 10),
     (['imprimir("a" * 2);'], 'semantico', 2, 14),
     (['x = 1 / 0;'], 'ejecucion', 2, 7),
+    (['x = 1 // 0;'], 'ejecucion', 2, 7),
+    (['x = 1 % 0;'], 'ejecucion', 2, 7),
+    (['x = "a" % 2;'], 'semantico', 2, 9),
+    (['x = 1;', '// comentario'], 'lexico', 3, 1),
+    (['x = // 2;'], 'sintactico', 2, 5),
     (['x = raiz(-4);'], 'ejecucion', 2, 5),
 ])
 def test_diagnosticos_por_fase_con_posicion(lineas, categoria, linea, columna):
