@@ -41,15 +41,27 @@ def test_dentro_de_un_texto_no_hay_operadores_ni_comentarios():
     assert [(t['tipo'], t['valor']) for t in encontrados] == [('CADENA', '50 % // # /* nada */')]
 
 
-@pytest.mark.parametrize('codigo, columna', [
-    ('// comentario al estilo de C', 1),
-    ('x = 1; // al final de la instrucción', 8),
-    ('SI (1 == 1) { // dentro del bloque', 15),
+@pytest.mark.parametrize('codigo', [
+    '// comentario al estilo de C',
+    'x = 1; // al final de la instrucción',
+    'SI (1 == 1) { // dentro del bloque',
+    '} // fin del bloque',
+    'x = 7 // 2; // la primera es división, la segunda comentario',
 ])
-def test_doble_barra_donde_empieza_una_instruccion_es_un_comentario_mal_escrito(codigo, columna):
-    error = unico_error(codigo + '\ny = 2;')
-    assert (error.categoria, error.linea, error.columna, error.longitud) == ('lexico', 1, columna, 2)
-    assert "'#'" in error.mensaje
+def test_doble_barra_que_no_sigue_a_un_valor_es_comentario(codigo):
+    encontrados, errores = tokenizar(codigo + '\ny = 2;')
+    assert errores == []
+    assert 'comentario' not in str([t['valor'] for t in encontrados])
+    assert [t['tipo'] for t in encontrados][-4:] == ['IDENTIFICADOR', 'ASIGNACION', 'ENTERO', 'PUNTO_COMA']
+
+
+@pytest.mark.parametrize('codigo', ['x // 2', '7 // 2', '7.5 // 2', '(x) // 2', '"a" // 2'])
+def test_doble_barra_despues_de_un_valor_es_division_entera(codigo):
+    assert 'DIVISION_ENTERA' in tipos(codigo)
+
+
+def test_el_valor_de_la_linea_anterior_no_convierte_el_comentario_en_division():
+    assert tipos('x = 1\n// sin punto y coma arriba') == ['IDENTIFICADOR', 'ASIGNACION', 'ENTERO']
 
 
 def test_comentario_sin_cerrar():

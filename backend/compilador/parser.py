@@ -281,7 +281,8 @@ def pista(hasta, tipos_esperados, encontrado=None):
     if encontrado == 'PARENTESIS_DER' and 'PARENTESIS_IZQ' not in abiertos:
         return " Sobra este ')': no hay ningún paréntesis abierto que cerrar.", None, None
     if encontrado == 'DIVISION_ENTERA' and 'DIVISION_ENTERA' not in tipos_esperados:
-        return " '//' es la división entera; los comentarios de una línea empiezan con '#'.", None, None
+        return (" Después de un valor o de ')', '//' es la división entera. Si es un comentario, ponlo después de ';' "
+                "o al inicio de la línea, o usa '#'."), None, None
     if anterior is None and 'INICIO' in tipos_esperados:
         return " Falta INICIO al comienzo del programa.", None, 'INICIO'
     if abiertos and abiertos[-1] == 'PARENTESIS_IZQ' and 'PARENTESIS_DER' in tipos_esperados:

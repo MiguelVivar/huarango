@@ -74,12 +74,12 @@ FIN
 | Palabras clave | `INICIO` `FIN` `MIENTRAS` `SI` `SINO` (mayúsculas exactas) |
 | Funciones | `imprimir(valor)`, `registrar(cadena, entero, decimal)`, `raiz(expresion)` (minúsculas) |
 | Valores | enteros `15`, decimales `15.5`, cadenas `"hola"` con escapes `\"` `\\` `\n` `\t` |
-| Comentarios | `# hasta el final de la línea` y `/* de bloque, varias líneas */` |
+| Comentarios | `// hasta el final de la línea`, `# también` y `/* de bloque, varias líneas */` |
 | Aritmética | `+` `-` `*` `/` `//` (división entera) `%` (residuo) `^`; signo `-x` |
 | Comparaciones | `==` `!=` `>` `<` `>=` `<=` |
 | Precedencia | `^` (derecha) > signo `-` > `* / // %` > `+ -` (izquierda) |
 
-`//` es la división entera, no un comentario: si aparece donde empieza una instrucción (inicio de línea, o tras `;`, `{`, `}`), el lexer da un error que indica usar `#`. `//` y `%` siguen la semántica de Python: redondean hacia abajo (`-7 // 2` → `-4`, `-7 % 2` → `1`).
+`//` cumple dos papeles y el lexer los separa por contexto: justo después de un valor (número, texto, variable o `)`) en la misma línea es la división entera; en cualquier otro lugar abre un comentario de línea. En `x = 7 // 2; // mitad`, la primera es división y la segunda comentario. `//` y `%` siguen la semántica de Python: redondean hacia abajo (`-7 // 2` → `-4`, `-7 % 2` → `1`).
 
 La gramática completa y los tipos de error están en la página **Referencia del lenguaje** del playground y en `backend/compilador/parser.py`.
 
@@ -87,7 +87,7 @@ La gramática completa y los tipos de error están en la página **Referencia de
 
 | Etapa | Módulo | Error típico |
 |---|---|---|
-| Léxica | `compilador/lexer.py` | carácter ilegal, número mal formado (`12abc`), decimal incompleto (`12.`, `.5`), escape inválido, cadena o comentario sin cerrar, `//` usado como comentario, `si` en vez de `SI` |
+| Léxica | `compilador/lexer.py` | carácter ilegal, número mal formado (`12abc`), decimal incompleto (`12.`, `.5`), escape inválido, cadena o comentario sin cerrar, `si` en vez de `SI` |
 | Sintáctica | `compilador/parser.py` | falta `;`, `)`, `}`, `INICIO` o `FIN`; sobra `}` o `)`; instrucciones después de `FIN` |
 | Semántica | `compilador/interprete.py` | variable sin valor, tipos incorrectos en `registrar` |
 | Ejecución | `compilador/interprete.py` | división entre cero, raíz de negativo |
