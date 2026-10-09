@@ -36,13 +36,24 @@ Con dos niveles, del más fino al más tosco:
 
 Límites: 10 errores y 20 inserciones por pasada. **Un programa con cualquier error nunca se ejecuta**: el AST se descarta aunque la reparación lo haya dejado completo.
 
-## 5. ¿Por qué el comentario de línea es `#` y no `//`?
+## 5. ¿Cómo sabe si `//` es comentario o división entera?
 
-Porque `//` es la **división entera** y `%` el **residuo**, igual que en Python, el lenguaje del curso. Si `//` fuera comentario, `a = 8 // 2;` dejaría `a = 8` sin ningún aviso.
+`//` es la **división entera** (y `%` el residuo, como en Python), pero también abre un comentario de línea. Si fuera solo comentario, `a = 8 // 2;` dejaría `a = 8` sin ningún aviso.
 
-Para el que viene de C o Java, el lexer distingue los dos usos por la posición: si `//` aparece donde empieza una instrucción (inicio de línea, o después de `;`, `{` o `}`), no puede ser una división. Da un error léxico que dice usar `#` y salta el resto de la línea para no causar errores en cascada. Si aparece donde falta un operando (`x = // 2;`), es un error sintáctico con la misma pista.
+El lexer lo decide con el **token anterior**, que recuerda en `lexer.ultimo`:
 
-`/* ... */` sigue siendo el comentario de bloque: no choca con nada porque `/*` no es una operación válida.
+- Si el anterior es un valor (`IDENTIFICADOR`, `ENTERO`, `DECIMAL`, `CADENA` o `)`) y está en la misma línea, es `DIVISION_ENTERA`.
+- En cualquier otro caso (inicio de línea, después de `;`, `{`, `}`, `=`, un operador o una palabra clave), es un comentario: el lexer salta hasta el final de la línea y no produce token.
+
+Es la misma idea con la que JavaScript distingue `/` (dividir) de `/regex/`. Funciona porque, en esta gramática, una división **solo** puede venir después de un valor.
+
+| Código | Lectura |
+|---|---|
+| `x = 7 // 2; // mitad` | División entera, y luego comentario |
+| `// título` | Comentario |
+| `imprimir(x) // nota` (sin `;`) | División: el error sintáctico explica que falta `;` o que se use `#` |
+
+`#` y `/* ... */` también son comentarios.
 
 ## 6. ¿Qué es la tabla de símbolos?
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type GrupoIndice = { grupo: string; entradas: [string, string][] };
 
@@ -11,6 +11,22 @@ export type GrupoIndice = { grupo: string; entradas: [string, string][] };
 export default function IndiceDocs({ grupos, movil = false }: { grupos: GrupoIndice[]; movil?: boolean }) {
   const ids = grupos.flatMap((g) => g.entradas.map(([id]) => id));
   const [activa, setActiva] = useState<string>(ids[0]);
+  const nav = useRef<HTMLElement>(null);
+
+  // El índice de escritorio tiene su propio scroll: al cambiar de sección, se mueve solo él (nunca la página)
+  // para que la entrada activa quede a la vista, con una de contexto por encima.
+  useEffect(() => {
+    if (movil) return;
+    const caja = nav.current?.parentElement;
+    const enlace = nav.current?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!caja || !enlace || caja.scrollHeight <= caja.clientHeight) return;
+    // El aside es `relative`, así que offsetTop ya se mide desde su borde superior.
+    const arriba = enlace.offsetTop;
+    const margen = caja.clientHeight * 0.25;
+    if (arriba < caja.scrollTop + margen || arriba + enlace.offsetHeight > caja.scrollTop + caja.clientHeight - margen) {
+      caja.scrollTo({ top: arriba - caja.clientHeight / 3, behavior: "smooth" });
+    }
+  }, [activa, movil]);
 
   useEffect(() => {
     const secciones = ids.map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
@@ -47,7 +63,7 @@ export default function IndiceDocs({ grupos, movil = false }: { grupos: GrupoInd
   }, []);
 
   return (
-    <nav aria-label={movil ? "Índice de documentación móvil" : "Índice de documentación"} className={movil ? "px-4 pb-2" : ""}>
+    <nav ref={nav} aria-label={movil ? "Índice de documentación móvil" : "Índice de documentación"} className={movil ? "px-4 pb-2" : ""}>
       {grupos.map((g) => {
         const grupoActivo = g.entradas.some(([id]) => id === activa);
         return (

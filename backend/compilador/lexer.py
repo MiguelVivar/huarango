@@ -66,23 +66,22 @@ def t_DIFERENTE(t):
     return t
 
 
+OPERANDOS = {'IDENTIFICADOR', 'ENTERO', 'DECIMAL', 'CADENA', 'PARENTESIS_DER'}
+
+
 def t_DIVISION_ENTERA(t):
     r'//'
-    # Donde empieza una instrucción (inicio de línea o tras ';', '{', '}') no puede ir una división:
-    # es un comentario escrito como en C o Java. Se reporta y se salta el resto de la línea.
+    # Solo hay división si '//' sigue a un valor en la misma línea; en cualquier otro lugar es un comentario.
     texto = t.lexer.lexdata
     inicio_linea = texto.rfind('\n', 0, t.lexpos) + 1
-    previo = texto[inicio_linea:t.lexpos].rstrip()
-    if previo == '' or previo[-1] in ';{}':
-        fin_linea = texto.find('\n', t.lexpos)
-        t.lexer.lexpos = len(texto) if fin_linea == -1 else fin_linea
-        registrar_error(t, "'//' es la división entera, no un comentario: "
-                           "los comentarios de una línea empiezan con '#'", 2)
-        return None
-    return t
+    if t.lexer.ultimo in OPERANDOS and texto[inicio_linea:t.lexpos].strip():
+        return t
+    fin_linea = texto.find('\n', t.lexpos)
+    t.lexer.lexpos = len(texto) if fin_linea == -1 else fin_linea
+    return None
 
 
-# 5. COMENTARIOS (se descartan; el de línea usa '#' porque '//' es la división entera)
+# 5. COMENTARIOS (se descartan; el de línea con '//' se reconoce en t_DIVISION_ENTERA)
 def t_ignore_COMENTARIO_BLOQUE(t):
     r'/\*[\s\S]*?\*/'
     t.lexer.lineno += t.value.count('\n')
@@ -214,4 +213,14 @@ def nuevo_lexer():
     copia = lexer.clone()
     copia.lineno = 1
     copia.errores = []
+    copia.ultimo = None
+    leer = copia.token
+
+    def token():
+        tok = leer()
+        if tok is not None:
+            copia.ultimo = tok.type
+        return tok
+
+    copia.token = token
     return copia

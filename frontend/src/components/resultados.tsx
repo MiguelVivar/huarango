@@ -22,6 +22,9 @@ const NOMBRES: Record<Pestana, string> = {
   flujo: "Flujo",
 };
 const DIAGRAMAS: Pestana[] = ["derivacion", "arbol", "flujo"];
+// Cabecera fija al desplazar: fondo opaco y línea inferior dibujada con sombra, que sí acompaña al th pegado.
+const CABECERA =
+  "etiqueta sticky top-0 z-10 border-b-2 border-papel bg-tinta pt-1 pb-2 pr-3 text-left text-[0.8125rem] text-humo-claro";
 
 type Props = {
   respuesta: Respuesta | null;
@@ -56,7 +59,7 @@ export default function Resultados({ respuesta, errorConexion, ejecutando, mensa
       <div
         role="tablist"
         aria-label="Vistas del resultado"
-        className="flex shrink-0 flex-wrap gap-px bg-tinta-3 pt-px"
+        className="flex shrink-0 flex-wrap gap-px bg-tinta-3 py-px"
         onKeyDown={(evento) => {
           const indice = PESTANAS.indexOf(pestana);
           let siguiente: Pestana | undefined;
@@ -82,8 +85,8 @@ export default function Resultados({ respuesta, errorConexion, ejecutando, mensa
               aria-controls="panel-resultado"
               tabIndex={activa ? 0 : -1}
               onClick={() => setPestana(p)}
-              className={`etiqueta flex flex-auto items-center justify-center gap-2 px-3 py-3 transition-colors duration-150 sm:flex-none sm:justify-start sm:px-4 ${
-                activa ? "bg-papel text-tinta" : "bg-tinta text-humo-claro hover:text-papel"
+              className={`etiqueta flex flex-auto items-center justify-center gap-2 whitespace-nowrap px-3 py-3 transition-colors duration-150 sm:px-4 ${
+                activa ? "bg-papel text-tinta" : "bg-tinta-2 text-humo-claro hover:text-papel"
               }`}
             >
               {NOMBRES[p]}
@@ -95,7 +98,6 @@ export default function Resultados({ respuesta, errorConexion, ejecutando, mensa
             </button>
           );
         })}
-        <span aria-hidden className="flex-1 bg-tinta" />
       </div>
 
       <div
@@ -103,8 +105,9 @@ export default function Resultados({ respuesta, errorConexion, ejecutando, mensa
         id="panel-resultado"
         aria-labelledby={`pestana-${pestana}`}
         aria-live={esDiagrama ? undefined : "polite"}
-        className={`min-h-0 flex-1 ${esDiagrama ? "flex flex-col" : "overflow-y-auto p-5"}`}
+        className={`min-h-0 flex-1 ${esDiagrama ? "flex flex-col" : "overflow-auto px-5 pb-5"}`}
       >
+        {!esDiagrama && <div aria-hidden className="h-5" />}
         {pestana === "salida" && (
           <Salida respuesta={respuesta} errorConexion={errorConexion} ejecutando={ejecutando} mensajeLogro={mensajeLogro} />
         )}
@@ -238,11 +241,11 @@ function Registros({ respuesta }: { respuesta: Respuesta | null }) {
     );
   }
   return (
-    <table className="w-full border-collapse font-codigo text-codigo">
+    <table className="w-full border-separate border-spacing-0 font-codigo text-codigo">
       <thead>
         <tr className="text-left">
           {["#", "Cadena", "Entero", "Decimal"].map((c, i) => (
-            <th key={c} className={`etiqueta border-b-2 border-papel pb-2 text-[0.8125rem] text-humo-claro ${i > 1 ? "text-right" : ""}`}>
+            <th key={c} className={`${CABECERA} ${i > 1 ? "text-right" : ""}`}>
               {c}
             </th>
           ))}
@@ -267,11 +270,11 @@ function Tokens({ respuesta }: { respuesta: Respuesta | null }) {
     return <Vacio>Ejecuta el programa para ver cómo el analizador léxico lo corta en tokens.</Vacio>;
   }
   return (
-    <table className="w-full border-collapse font-codigo text-[0.875rem]">
+    <table className="w-full border-separate border-spacing-0 font-codigo text-[0.875rem]">
       <thead>
         <tr className="text-left">
           {["Lín:col", "Token", "Valor"].map((c) => (
-            <th key={c} className="etiqueta border-b-2 border-papel pb-2 text-[0.8125rem] text-humo-claro">
+            <th key={c} className={CABECERA}>
               {c}
             </th>
           ))}
@@ -305,11 +308,11 @@ function Simbolos({ respuesta, alSaltar }: { respuesta: Respuesta | null; alSalt
     );
   }
   return (
-    <table className="w-full border-collapse font-codigo text-[0.875rem]">
+    <table className="w-full border-separate border-spacing-0 font-codigo text-[0.875rem]">
       <thead>
         <tr className="text-left">
           {["Identificador", "Primera vez", "Veces", "Líneas"].map((c, i) => (
-            <th key={c} className={`etiqueta border-b-2 border-papel pb-2 pr-3 text-[0.8125rem] text-humo-claro ${i === 2 ? "text-right" : ""}`}>
+            <th key={c} className={`${CABECERA} ${i === 2 ? "text-right" : ""}`}>
               {c}
             </th>
           ))}
@@ -411,11 +414,11 @@ function Traza({ respuesta }: { respuesta: Respuesta | null }) {
         {pasos.length} pasos · {cuenta("desplazar")} desplazamientos · {cuenta("reducir")} reducciones
         {cuenta("error") > 0 && ` · ${cuenta("error")} errores`}. La pila alterna estados (gris) y símbolos.
       </p>
-      <table className="w-full border-collapse font-codigo text-[0.8125rem]">
+      <table className="w-full min-w-[36rem] border-separate border-spacing-0 font-codigo text-[0.8125rem]">
         <thead>
           <tr className="text-left">
             {["#", "Pila", "Entrada", "Acción"].map((c) => (
-              <th key={c} className="etiqueta sticky top-0 border-b-2 border-papel bg-tinta pb-2 pr-3 text-[0.8125rem] text-humo-claro">
+              <th key={c} className={CABECERA}>
                 {c}
               </th>
             ))}

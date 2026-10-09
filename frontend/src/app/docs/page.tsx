@@ -123,7 +123,10 @@ def t_MAYOR_IGUAL(t):
 
 def t_DIVISION_ENTERA(t):
     r'//'
-    ...
+    # Tras un valor es división; si no, comentario de línea.
+    if t.lexer.ultimo in OPERANDOS and ...:
+        return t
+    ...  # salta hasta el final de la línea
 
 # 5. COMENTARIOS (se descartan: no producen token)
 def t_ignore_COMENTARIO_LINEA(t):
@@ -263,7 +266,7 @@ export default function Docs() {
           <summary className="etiqueta cursor-pointer px-4 py-3 text-tinta">Índice de documentación</summary>
           <IndiceDocs grupos={INDICE} movil />
         </details>
-        <aside className="hidden max-h-[calc(100dvh-3rem)] overflow-y-auto lg:sticky lg:top-6 lg:block lg:self-start">
+        <aside className="relative hidden max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain pr-2 lg:sticky lg:top-6 lg:block lg:self-start">
           <IndiceDocs grupos={INDICE} />
         </aside>
 
@@ -293,24 +296,30 @@ export default function Docs() {
               ningún token, así que no cambia lo que hace el programa.
             </p>
             <CodigoResaltado
-              codigo={'INICIO\n# Esto es un comentario de una línea\nnota = 15; # también puede ir al final\n/* Un comentario de bloque\n   puede ocupar varias líneas */\nimprimir(nota);\nFIN'}
+              codigo={'INICIO\n// Esto es un comentario de una línea\nnota = 15; // también puede ir al final\n# Con # también es un comentario\n/* Un comentario de bloque\n   puede ocupar varias líneas */\nimprimir(nota // 2); // aquí // es división entera\nFIN'}
             />
             <Tabla
               cabeceras={["Forma", "Alcance"]}
               monoCols={[0]}
               filas={[
-                ["# …", "Desde el # hasta el final de la línea."],
+                ["//\u00a0…", "Desde las dos barras hasta el final de la línea."],
+                ["#\u00a0…", "Igual que //, desde el # hasta el final de la línea."],
                 ["/*\u00a0…\u00a0*/", "Todo lo que esté entre /* y */, aunque ocupe varias líneas. Si falta */, es un error léxico."],
               ]}
             />
             <p>
-              <Mono>{"//"}</Mono> no es un comentario: es la <a href="#operadores" className="underline decoration-celeste decoration-2 underline-offset-4">división entera</a>.
-              Si escribes <Mono>{"//"}</Mono> donde empieza una instrucción (al inicio de la línea o después de <Mono>;</Mono>,{" "}
-              <Mono>{"{"}</Mono> o <Mono>{"}"}</Mono>), el analizador léxico avisa que los comentarios de una línea se escriben con{" "}
-              <Mono>#</Mono>. Dentro de un texto entre comillas, <Mono>#</Mono>, <Mono>{"//"}</Mono> y <Mono>{"/*"}</Mono> son letras
-              como cualquier otra.
+              <Mono>{"//"}</Mono> también es la{" "}
+              <a href="#operadores" className="underline decoration-celeste decoration-2 underline-offset-4">división entera</a>. El
+              analizador léxico lo decide por lo que viene antes: si <Mono>{"//"}</Mono> aparece justo después de un valor (un número,
+              un texto, un nombre de variable o un <Mono>)</Mono>) en la misma línea, es división; en cualquier otro lugar es un
+              comentario. Así, en <Mono>{"x = 7 // 2; // mitad"}</Mono> la primera es división y la segunda, comentario.
             </p>
-            <Probar codigo={'INICIO\n# Calculo del doble\nx = 21; /* valor inicial */\nimprimir(x * 2);\nimprimir(x // 2); # división entera\nFIN\n'} />
+            <p>
+              Si olvidas el <Mono>;</Mono> y escribes <Mono>{"imprimir(x) // nota"}</Mono>, el <Mono>{"//"}</Mono> queda después de{" "}
+              <Mono>)</Mono> y se lee como división: el error sintáctico lo explica. Dentro de un texto entre comillas,{" "}
+              <Mono>#</Mono>, <Mono>{"//"}</Mono> y <Mono>{"/*"}</Mono> son letras como cualquier otra.
+            </p>
+            <Probar codigo={'INICIO\n// Calculo del doble y de la mitad\nx = 21; /* valor inicial */\nimprimir(x * 2); // doble\nimprimir(x // 2); # división entera\nFIN\n'} />
           </Seccion>
 
           <Seccion id="valores" titulo="Valores y variables">
@@ -482,7 +491,6 @@ export default function Docs() {
                 ["x = .5;", "Decimal incompleto '.5': falta la parte entera, escribe 0.5"],
                 ['imprimir("a\\q");', "Secuencia de escape '\\q' no válida: usa \\\" \\\\ \\n o \\t"],
                 ["/* sin cerrar", "Comentario sin cerrar: falta '*/' para terminar el comentario"],
-                ["x = 1; // nota", "'//' es la división entera, no un comentario: los comentarios de una línea empiezan con '#'"],
               ]}
             />
             <p>
@@ -688,7 +696,7 @@ export default function Docs() {
             <div className="flex flex-col gap-px border-2 border-tinta bg-tinta">
               {(
                 [
-                  ["amarillo", "Léxico", "Un carácter que el lenguaje no reconoce, un número mal formado, una cadena o un comentario sin cerrar, // usado como comentario, una palabra clave mal escrita.", "x = 12abc;"],
+                  ["amarillo", "Léxico", "Un carácter que el lenguaje no reconoce, un número mal formado, una cadena o un comentario sin cerrar, una palabra clave mal escrita.", "x = 12abc;"],
                   ["celeste", "Sintáctico", "Los tokens no siguen la gramática: falta ;, ) o }. Se reportan varios en una pasada.", "x = 5"],
                   ["naranja", "Semántico", "Está bien escrito pero no tiene sentido.", "imprimir(y);   ← y no existe"],
                   ["verde", "Ejecución", "Algo falla al calcular.", "x = 1 / 0;"],

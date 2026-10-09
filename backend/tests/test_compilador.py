@@ -179,13 +179,28 @@ def test_cada_ejecucion_empieza_con_registros_vacios():
     (['x = 1 // 0;'], 'ejecucion', 2, 7),
     (['x = 1 % 0;'], 'ejecucion', 2, 7),
     (['x = "a" % 2;'], 'semantico', 2, 9),
-    (['x = 1;', '// comentario'], 'lexico', 3, 1),
-    (['x = // 2;'], 'sintactico', 2, 5),
+    (['x = 1;', 'imprimir(x) // falta el punto y coma'], 'sintactico', 3, 13),
     (['x = raiz(-4);'], 'ejecucion', 2, 5),
 ])
 def test_diagnosticos_por_fase_con_posicion(lineas, categoria, linea, columna):
     diagnostico = error(*lineas)
     assert (diagnostico['categoria'], diagnostico['linea'], diagnostico['columna']) == (categoria, linea, columna)
+
+
+def test_comentarios_con_doble_barra_en_un_programa_completo():
+    assert salida(
+        '// tabla del 7',
+        'n = 1; // contador',
+        'MIENTRAS (n <= 3) { // tres vueltas',
+        '    imprimir(7 * n // 1); // // aquí es división',
+        '    n = n + 1;',
+        '} // fin',
+    ) == ['7', '14', '21']
+
+
+def test_doble_barra_tras_parentesis_explica_las_dos_lecturas():
+    mensaje = error('x = 1;', 'imprimir(x) // nota')['mensaje']
+    assert 'división entera' in mensaje and "';'" in mensaje
 
 
 def test_falta_punto_y_coma_da_pista():
