@@ -18,6 +18,11 @@ type Props = {
   alEjecutar: () => void;
   enfocar?: boolean;
   salto?: Salto | null;
+  /**
+   * Identificador del archivo abierto. Cada archivo tiene su propio modelo de Monaco, así conserva su
+   * historial de deshacer, su cursor y su desplazamiento al cambiar de pestaña.
+   */
+  archivo?: string;
 };
 
 function registrarLenguaje(monaco: Monaco) {
@@ -105,7 +110,7 @@ const OPCIONES: editor.IStandaloneEditorConstructionOptions = {
  * "InstantiationService has been disposed", lo que tumbaba la página. Aquí el editor se crea en el
  * efecto y se destruye en su limpieza, sin reutilizar nunca una instancia ya destruida.
  */
-export default function EditorCodigo({ valor, diagnosticos, alCambiar, alEjecutar, enfocar = true, salto }: Props) {
+export default function EditorCodigo({ valor, diagnosticos, alCambiar, alEjecutar, enfocar = true, salto, archivo = "unico" }: Props) {
   const contenedor = useRef<HTMLDivElement>(null);
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
@@ -114,6 +119,9 @@ export default function EditorCodigo({ valor, diagnosticos, alCambiar, alEjecuta
   const alEjecutarRef = useRef(alEjecutar);
   const enfocarRef = useRef(enfocar);
   const decoraciones = useRef<editor.IEditorDecorationsCollection | null>(null);
+  const modelos = useRef(new Map<string, editor.ITextModel>());
+  const vistas = useRef(new Map<string, editor.ICodeEditorViewState | null>());
+  const archivoRef = useRef(archivo);
   const [listo, setListo] = useState(false);
 
   useEffect(() => {
@@ -132,6 +140,7 @@ export default function EditorCodigo({ valor, diagnosticos, alCambiar, alEjecuta
         if (destruido || !contenedor.current) return;
         registrarLenguaje(monaco);
         const modelo = monaco.editor.createModel(valorRef.current, LENGUAJE);
+        modelos.current.set(archivoRef.current, modelo);
         const creado = monaco.editor.create(contenedor.current, { ...OPCIONES, model: modelo });
         instancia = creado;
         creado.onDidChangeModelContent(() => {
@@ -155,20 +164,40 @@ export default function EditorCodigo({ valor, diagnosticos, alCambiar, alEjecuta
         if (error?.type !== "cancelation") console.error("No se pudo cargar el editor", error);
       });
 
+    const abiertos = modelos.current;
     return () => {
       destruido = true;
-      const modelo = instancia?.getModel();
       instancia?.dispose();
-      modelo?.dispose();
+      for (const modelo of abiertos.values()) modelo.dispose();
+      abiertos.clear();
       editorRef.current = null;
       decoraciones.current = null;
       setListo(false);
     };
   }, []);
 
+  // Cambio de archivo: va antes que la sincronización del valor para no escribir el texto nuevo en el modelo
+  // del archivo anterior.
   useEffect(() => {
     const instancia = editorRef.current;
-    if (!listo || !instancia) return;
+    const monaco = monacoRef.current;
+    if (!listo || !instancia || !monaco || archivoRef.current === archivo) return;
+    vistas.current.set(archivoRef.current, instancia.saveViewState());
+    const existente = modelos.current.get(archivo);
+    const modelo = existente && !existente.isDisposed() ? existente : monaco.editor.createModel(valor, LENGUAJE);
+    modelos.current.set(archivo, modelo);
+    archivoRef.current = archivo;
+    valorRef.current = modelo.getValue();
+    instancia.setModel(modelo);
+    const vista = vistas.current.get(archivo);
+    if (vista) instancia.restoreViewState(vista);
+    decoraciones.current = instancia.createDecorationsCollection();
+    instancia.focus();
+  }, [archivo, listo, valor]);
+
+  useEffect(() => {
+    const instancia = editorRef.current;
+    if (!listo || !instancia || archivoRef.current !== archivo) return;
     if (instancia.getValue() !== valor) {
       const modelo = instancia.getModel();
       if (!modelo) return;
@@ -176,7 +205,7 @@ export default function EditorCodigo({ valor, diagnosticos, alCambiar, alEjecuta
       instancia.executeEdits("externo", [{ range: modelo.getFullModelRange(), text: valor, forceMoveMarkers: true }]);
       instancia.pushUndoStop();
     }
-  }, [valor, listo]);
+  }, [valor, listo, archivo]);
 
   useEffect(() => {
     const monaco = monacoRef.current;
