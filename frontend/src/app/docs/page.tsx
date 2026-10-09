@@ -73,7 +73,7 @@ function Portada({ id, tinta, fase, titulo, children }: { id: string; tinta: Tin
 }
 
 function Mono({ children }: { children: React.ReactNode }) {
-  return <code className="rounded-sm bg-papel-2 px-1.5 py-0.5 font-codigo text-[0.9375em] text-tinta">{children}</code>;
+  return <code className="whitespace-nowrap rounded-sm bg-papel-2 px-1.5 py-0.5 font-codigo text-[0.9375em] text-tinta">{children}</code>;
 }
 
 function Tabla({ cabeceras, filas, monoCols = [0] }: { cabeceras: string[]; filas: (string | React.ReactNode)[][]; monoCols?: number[] }) {
@@ -300,7 +300,7 @@ export default function Docs() {
               monoCols={[0]}
               filas={[
                 ["# …", "Desde el # hasta el final de la línea."],
-                ["/* … */", "Todo lo que esté entre /* y */, aunque ocupe varias líneas. Si falta */, es un error léxico."],
+                ["/*\u00a0…\u00a0*/", "Todo lo que esté entre /* y */, aunque ocupe varias líneas. Si falta */, es un error léxico."],
               ]}
             />
             <p>
@@ -366,9 +366,9 @@ export default function Docs() {
             <p>
               Orden de cálculo, de primero a último: <Mono>^</Mono>, el signo <Mono>-x</Mono>, luego <Mono>{"* / // %"}</Mono> y al
               final <Mono>+ -</Mono>. Los paréntesis siempre se calculan antes. <Mono>{"//"}</Mono> y <Mono>%</Mono> funcionan igual
-              que en Python: con negativos redondean hacia abajo (<Mono>{"-7 // 2"}</Mono> da <Mono>-4</Mono> y{" "}
-              <Mono>-7 % 2</Mono> da <Mono>1</Mono>), y con decimales devuelven decimal (<Mono>7.5 % 2</Mono> da{" "}
-              <Mono>1.5</Mono>). Dividir entre cero con cualquiera de los tres es un error de ejecución.
+              que en Python: con negativos redondean hacia abajo, así que <Mono>{"-7 // 2"}</Mono> da <Mono>-4</Mono> y{" "}
+              <Mono>-7 % 2</Mono> da <Mono>1</Mono>; con decimales devuelven decimal, así que <Mono>7.5 % 2</Mono> da{" "}
+              <Mono>1.5</Mono>. Dividir entre cero con cualquiera de los tres es un error de ejecución.
             </p>
             <Probar codigo={"INICIO\nimprimir(2 + 3 * 4);\nimprimir((2 + 3) * 4);\nimprimir(2 ^ 3 ^ 2);\nimprimir(17 // 5);\nimprimir(17 % 5);\nimprimir(17 // 5 * 5 + 17 % 5);\nFIN\n"} />
           </Seccion>
