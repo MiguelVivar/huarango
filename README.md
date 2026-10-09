@@ -39,7 +39,7 @@ uv run ruff check .
 uv run python exportar_gramatica.py   # tras cambiar lexer.py o parser.py
 ```
 
-`exportar_gramatica.py` escribe `frontend/src/lib/gramatica.json`, del que la documentación toma la gramática, la tabla de precedencia y los patrones del lexer. Un test falla si el archivo no coincide con los analizadores. GitHub Actions (`.github/workflows/ci.yml`) corre ruff, pytest, eslint, tsc y `pnpm build` en cada push y pull request.
+`exportar_gramatica.py` escribe `frontend/src/lib/gramatica.json`, del que la documentación toma la gramática, la tabla de precedencia y los patrones del lexer. Un test falla si el archivo no coincide con los analizadores. GitHub Actions (`.github/workflows/ci.yml`) corre ruff, pytest, eslint, tsc, `pnpm test` y `pnpm build` en cada push y pull request.
 
 Frontend (Node 24, pnpm):
 
@@ -110,6 +110,18 @@ La gramática LALR(1) no tiene conflictos sin resolver (un test lo exige). En el
 
 La traza se arma leyendo la bitácora de depuración de PLY (`parser.parse(debug=...)`) y solo se calcula si se pide, para programas de hasta 500 tokens.
 
+## El editor
+
+El Editor funciona como un IDE pequeño dentro del navegador:
+
+- **Explorador** (Ctrl + B lo muestra u oculta): árbol de carpetas y archivos `.hua`. Puedes crear, renombrar (F2), eliminar (Supr, con confirmación), mover arrastrando y usar el menú del clic derecho, o el botón `⋯` en pantallas táctiles. Se recorre con las flechas.
+- **Pestañas**: cada archivo abierto conserva su propio historial de deshacer, su cursor y su desplazamiento. **Ejecutar** compila el archivo activo, y la terminal muestra su ruta.
+- **Importar**: archivos `.hua` sueltos o una carpeta completa, con el botón o arrastrando. Las subcarpetas se conservan, lo que no es `.hua` se ignora y un nombre repetido se guarda como `nombre-2.hua`, así que nunca se sobrescribe nada.
+- **Descargar**: un archivo `.hua` o todo el proyecto como `.zip`, con la misma estructura de carpetas.
+- Límites: 300 elementos, 8 niveles de carpetas y 20 000 caracteres por archivo, el mismo máximo que acepta el backend.
+
+La lógica del árbol está en `frontend/src/lib/espacio.ts`, como funciones puras, y el `.zip` en `frontend/src/lib/zip.ts`. Sus pruebas se ejecutan con `pnpm test` (`node --test`).
+
 ## API
 
 `POST /api/ejecutar` con `{"codigo": "...", "traza": false}` responde:
@@ -135,6 +147,6 @@ En error, `exito` es `false` y `diagnosticos` trae `{categoria, mensaje, linea, 
 
 ## Privacidad
 
-- Los borradores y el progreso se guardan solo en el `localStorage` del navegador. **Borrar borrador** elimina el del Editor sin borrar el progreso; **Borrar progreso y borradores de Aprende** limpia los cuatro actos tras confirmación.
+- Los archivos del Editor, los borradores y el progreso se guardan solo en el `localStorage` del navegador. Para conservarlos fuera de él, descarga el proyecto como `.zip`. **Borrar progreso y borradores de Aprende** limpia los cuatro actos tras confirmación.
 - El backend no guarda programas. Los logs solo registran categoría de error, posición y duración, nunca el código ni la salida.
 - En Docker, los logs del backend quedan limitados a 1 MB y se eliminan con `docker compose down`.
