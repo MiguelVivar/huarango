@@ -33,7 +33,7 @@ export default function EditorSolo() {
   const [origen, setOrigen] = useState<string | null>(inicial.origen);
   const [aviso, setAviso] = useState<string | null>(null);
   const [salto, setSalto] = useState<Salto | null>(null);
-  const { respuesta, errorConexion, ejecutando, correr, limpiar } = useEjecucion();
+  const { respuesta, errorConexion, ejecutando, correr, limpiar } = useEjecucion({ traza: true });
   const zonaResultados = useRef<HTMLDivElement>(null);
   const saltar = useCallback((linea: number) => setSalto((s) => ({ linea, vez: (s?.vez ?? 0) + 1 })), []);
 

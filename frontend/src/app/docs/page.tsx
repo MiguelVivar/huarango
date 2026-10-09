@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import AutomataNumeros from "@/components/automata";
 import Cabecera from "@/components/cabecera";
 import CodigoResaltado from "@/components/codigo-resaltado";
 import IndiceDocs, { type GrupoIndice } from "@/components/indice-docs";
 import Pie from "@/components/pie";
 import type { Tinta } from "@/lib/contenido";
+import { GRAMATICA, produccionesAgrupadas } from "@/lib/gramatica";
 import { FONDO } from "@/lib/tintas";
 
 export const metadata: Metadata = { title: "Documentación" };
@@ -15,6 +17,7 @@ const INDICE: GrupoIndice[] = [
     grupo: "El lenguaje",
     entradas: [
       ["estructura", "Estructura"],
+      ["comentarios", "Comentarios"],
       ["valores", "Valores y variables"],
       ["operadores", "Operadores"],
       ["comparaciones", "Comparaciones"],
@@ -27,9 +30,13 @@ const INDICE: GrupoIndice[] = [
     entradas: [
       ["como-funciona", "El viaje de un programa"],
       ["lexico", "1 · Análisis léxico"],
+      ["automata", "Autómata de números"],
       ["sintactico", "2 · Análisis sintáctico"],
+      ["traza", "Traza LALR"],
+      ["recuperacion", "Recuperación de errores"],
+      ["derivacion", "Derivación y AST"],
       ["arbol", "3 · El árbol (AST)"],
-      ["interprete", "4 · El intérprete"],
+      ["interprete", "Extra · El intérprete"],
       ["limites", "Límites de ejecución"],
     ],
   },
@@ -37,6 +44,7 @@ const INDICE: GrupoIndice[] = [
     grupo: "Referencia",
     entradas: [
       ["errores", "Tipos de error"],
+      ["patrones", "Patrones del lexer"],
       ["gramatica", "Gramática completa"],
       ["api", "API del compilador"],
     ],
@@ -65,7 +73,7 @@ function Portada({ id, tinta, fase, titulo, children }: { id: string; tinta: Tin
 }
 
 function Mono({ children }: { children: React.ReactNode }) {
-  return <code className="rounded-sm bg-papel-2 px-1.5 py-0.5 font-codigo text-[0.9375em] text-tinta">{children}</code>;
+  return <code className="whitespace-nowrap rounded-sm bg-papel-2 px-1.5 py-0.5 font-codigo text-[0.9375em] text-tinta">{children}</code>;
 }
 
 function Tabla({ cabeceras, filas, monoCols = [0] }: { cabeceras: string[]; filas: (string | React.ReactNode)[][]; monoCols?: number[] }) {
@@ -108,37 +116,31 @@ function Probar({ codigo }: { codigo: string }) {
   );
 }
 
-const GRAMATICA = `programa    : INICIO sentencias FIN
-sentencias  : sentencias sentencia
-            | vacio
-sentencia   : asignacion | imprimir | registrar | si | mientras
-asignacion  : IDENTIFICADOR ASIGNACION expresion PUNTO_COMA
-imprimir    : IMPRIMIR PARENTESIS_IZQ expresion PARENTESIS_DER PUNTO_COMA
-registrar   : REGISTRAR PARENTESIS_IZQ argumentos PARENTESIS_DER PUNTO_COMA
-argumentos  : argumentos COMA expresion | expresion | vacio
-si          : SI PARENTESIS_IZQ condicion PARENTESIS_DER bloque
-            | SI PARENTESIS_IZQ condicion PARENTESIS_DER bloque SINO bloque
-mientras    : MIENTRAS PARENTESIS_IZQ condicion PARENTESIS_DER bloque
-bloque      : LLAVE_IZQ sentencias LLAVE_DER
-condicion   : expresion (IGUAL | DIFERENTE | MAYOR | MENOR | MAYOR_IGUAL | MENOR_IGUAL) expresion
-expresion   : expresion (SUMA | RESTA | MULTIPLICACION | DIVISION | POTENCIA) expresion
-            | RESTA expresion %prec NEGATIVO
-            | RAIZ PARENTESIS_IZQ expresion PARENTESIS_DER
-            | PARENTESIS_IZQ expresion PARENTESIS_DER
-            | ENTERO | DECIMAL | CADENA | IDENTIFICADOR`;
-
 const LEXER = `# 4. OPERADORES DE DOS CARACTERES
 def t_MAYOR_IGUAL(t):
     r'>='
     return t
 
-# 5. NÚMERO DECIMAL
+def t_DIVISION_ENTERA(t):
+    r'//'
+    ...
+
+# 5. COMENTARIOS (se descartan: no producen token)
+def t_ignore_COMENTARIO_LINEA(t):
+    r'\\#[^\\n]*'
+
+# 6. NÚMEROS MAL FORMADOS (antes que los válidos)
+def t_ignore_NUMERO_MAL_FORMADO(t):
+    r'[0-9]+(?:\\.[0-9]+)?[a-zA-Z_][a-zA-Z_0-9]*'
+    registrar_error(t, f"Número mal formado '{t.value}' ...")
+
+# 7. NÚMERO DECIMAL
 def t_DECIMAL(t):
     r'[0-9]+\\.[0-9]+'
     t.value = float(t.value)
     return t
 
-# 8. IDENTIFICADORES Y PALABRAS RESERVADAS
+# 10. IDENTIFICADORES Y PALABRAS RESERVADAS
 def t_IDENTIFICADOR(t):
     r'[a-zA-Z_][a-zA-Z_0-9]*'
     if t.value in reserved:
@@ -148,10 +150,32 @@ def t_IDENTIFICADOR(t):
 
 const PRECEDENCIA = `precedence = (
     ('left', 'SUMA', 'RESTA'),
-    ('left', 'MULTIPLICACION', 'DIVISION'),
+    ('left', 'MULTIPLICACION', 'DIVISION', 'DIVISION_ENTERA', 'MODULO'),
     ('right', 'NEGATIVO'),
     ('right', 'POTENCIA'),
 )`;
+
+const RECUPERACION = `# Modo pánico: si nada más funciona, PLY desapila estados hasta uno que
+# acepte el token especial error y descarta tokens hasta el ';'.
+def p_sentencia_error(p):
+    'sentencia : error PUNTO_COMA'
+
+def p_si_error(p):
+    'si : SI PARENTESIS_IZQ error PARENTESIS_DER bloque'`;
+
+/** Primeros pasos reales de la traza de INICIO x = 2; FIN (pila de símbolos, sin los números de estado). */
+const TRAZA_EJEMPLO: [string, string, string][] = [
+  ["", "INICIO x =", "Desplazar INICIO"],
+  ["INICIO", "x = 2", "Reducir vacio → ε"],
+  ["INICIO vacio", "x = 2", "Reducir sentencias → vacio"],
+  ["INICIO sentencias", "x = 2", "Desplazar IDENTIFICADOR"],
+  ["… IDENTIFICADOR ASIGNACION", "2 ; FIN", "Desplazar ENTERO"],
+  ["… ASIGNACION ENTERO", "; FIN", "Reducir expresion → ENTERO"],
+  ["… ASIGNACION expresion", "; FIN", "Desplazar PUNTO_COMA"],
+  ["… expresion PUNTO_COMA", "FIN", "Reducir asignacion → IDENTIFICADOR ASIGNACION expresion PUNTO_COMA"],
+  ["INICIO sentencias FIN", "$end", "Reducir programa → INICIO sentencias FIN"],
+  ["programa", "$end", "Aceptar"],
+];
 
 const TOKENS_EJEMPLO: [string, string, string][] = [
   ["IDENTIFICADOR", "x", "1:1"],
@@ -263,6 +287,32 @@ export default function Docs() {
             />
           </Seccion>
 
+          <Seccion id="comentarios" titulo="Comentarios">
+            <p>
+              Un comentario es una nota para quien lee el programa. El analizador léxico lo reconoce y lo descarta: no produce
+              ningún token, así que no cambia lo que hace el programa.
+            </p>
+            <CodigoResaltado
+              codigo={'INICIO\n# Esto es un comentario de una línea\nnota = 15; # también puede ir al final\n/* Un comentario de bloque\n   puede ocupar varias líneas */\nimprimir(nota);\nFIN'}
+            />
+            <Tabla
+              cabeceras={["Forma", "Alcance"]}
+              monoCols={[0]}
+              filas={[
+                ["# …", "Desde el # hasta el final de la línea."],
+                ["/*\u00a0…\u00a0*/", "Todo lo que esté entre /* y */, aunque ocupe varias líneas. Si falta */, es un error léxico."],
+              ]}
+            />
+            <p>
+              <Mono>{"//"}</Mono> no es un comentario: es la <a href="#operadores" className="underline decoration-celeste decoration-2 underline-offset-4">división entera</a>.
+              Si escribes <Mono>{"//"}</Mono> donde empieza una instrucción (al inicio de la línea o después de <Mono>;</Mono>,{" "}
+              <Mono>{"{"}</Mono> o <Mono>{"}"}</Mono>), el analizador léxico avisa que los comentarios de una línea se escriben con{" "}
+              <Mono>#</Mono>. Dentro de un texto entre comillas, <Mono>#</Mono>, <Mono>{"//"}</Mono> y <Mono>{"/*"}</Mono> son letras
+              como cualquier otra.
+            </p>
+            <Probar codigo={'INICIO\n# Calculo del doble\nx = 21; /* valor inicial */\nimprimir(x * 2);\nimprimir(x // 2); # división entera\nFIN\n'} />
+          </Seccion>
+
           <Seccion id="valores" titulo="Valores y variables">
             <p>Hay tres tipos de valores. Una variable se crea la primera vez que le asignas algo con <Mono>=</Mono>.</p>
             <Tabla
@@ -272,6 +322,24 @@ export default function Docs() {
                 ["Entero", "15  0  2026", "ENTERO"],
                 ["Decimal", "15.5  0.25", "DECIMAL"],
                 ["Texto (cadena)", '"APROBADO"  "Hola, mundo"', "CADENA"],
+              ]}
+            />
+            <p>
+              Un decimal necesita dígitos a ambos lados del punto: <Mono>12.</Mono> y <Mono>.5</Mono> son errores léxicos
+              (escribe <Mono>12.0</Mono> y <Mono>0.5</Mono>). Un número tampoco puede llevar letras pegadas: <Mono>12abc</Mono>{" "}
+              es un error léxico.
+            </p>
+            <p>
+              Dentro de un texto puedes usar <strong>secuencias de escape</strong> para escribir caracteres especiales:
+            </p>
+            <Tabla
+              cabeceras={["Escape", "Significa", "Ejemplo"]}
+              monoCols={[0, 2]}
+              filas={[
+                ['\\"', "Una comilla dentro del texto", '"Dijo \\"hola\\""'],
+                ["\\\\", "Una barra invertida", '"C:\\\\datos"'],
+                ["\\n", "Un salto de línea", '"uno\\ndos"'],
+                ["\\t", "Una tabulación", '"a\\tb"'],
               ]}
             />
             <p>
@@ -289,15 +357,20 @@ export default function Docs() {
                 ["-", "RESTA", "Resta o cambia el signo", "7 - 2 → 5"],
                 ["*", "MULTIPLICACION", "Multiplica", "4 * 2 → 8"],
                 ["/", "DIVISION", "Divide; el resultado siempre es decimal", "8 / 2 → 4.0"],
+                ["//", "DIVISION_ENTERA", "Divide y redondea hacia abajo", "7 // 2 → 3"],
+                ["%", "MODULO", "Residuo (módulo) de la división; lleva el signo del divisor", "7 % 2 → 1"],
                 ["^", "POTENCIA", "Potencia; se agrupa de derecha a izquierda", "2 ^ 3 ^ 2 → 512"],
                 ["raiz(x)", "RAIZ", "Raíz cuadrada", "raiz(16) → 4.0"],
               ]}
             />
             <p>
-              Orden de cálculo, de primero a último: <Mono>^</Mono>, el signo <Mono>-x</Mono>, luego <Mono>* /</Mono> y al final{" "}
-              <Mono>+ -</Mono>. Los paréntesis siempre se calculan antes.
+              Orden de cálculo, de primero a último: <Mono>^</Mono>, el signo <Mono>-x</Mono>, luego <Mono>{"* / // %"}</Mono> y al
+              final <Mono>+ -</Mono>. Los paréntesis siempre se calculan antes. <Mono>{"//"}</Mono> y <Mono>%</Mono> funcionan igual
+              que en Python: con negativos redondean hacia abajo, así que <Mono>{"-7 // 2"}</Mono> da <Mono>-4</Mono> y{" "}
+              <Mono>-7 % 2</Mono> da <Mono>1</Mono>; con decimales devuelven decimal, así que <Mono>7.5 % 2</Mono> da{" "}
+              <Mono>1.5</Mono>. Dividir entre cero con cualquiera de los tres es un error de ejecución.
             </p>
-            <Probar codigo={"INICIO\nimprimir(2 + 3 * 4);\nimprimir((2 + 3) * 4);\nimprimir(2 ^ 3 ^ 2);\nFIN\n"} />
+            <Probar codigo={"INICIO\nimprimir(2 + 3 * 4);\nimprimir((2 + 3) * 4);\nimprimir(2 ^ 3 ^ 2);\nimprimir(17 // 5);\nimprimir(17 % 5);\nimprimir(17 // 5 * 5 + 17 % 5);\nFIN\n"} />
           </Seccion>
 
           <Seccion id="comparaciones" titulo="Comparaciones">
@@ -392,9 +465,50 @@ export default function Docs() {
             <pre className="overflow-x-auto bg-tinta-2 px-5 py-4 font-codigo text-[0.875rem] leading-relaxed text-papel">{LEXER}</pre>
             <p>
               Si aparece un carácter que no pertenece al lenguaje (como <Mono>@</Mono> o una <Mono>ñ</Mono> en un nombre), el
-              lexer reporta un <strong>error léxico</strong> con su posición.
+              lexer reporta un <strong>error léxico</strong> con su posición y sigue leyendo: así encuentra todos los errores
+              léxicos del programa en una sola pasada.
+            </p>
+            <p>
+              Algunos errores se reconocen con reglas propias, que van <strong>antes</strong> que las reglas válidas para
+              capturar el lexema completo. Sin ellas, <Mono>12abc</Mono> se cortaría en dos tokens válidos (<Mono>ENTERO 12</Mono>{" "}
+              e <Mono>IDENTIFICADOR abc</Mono>) y el error aparecería recién en el análisis sintáctico, en la fase equivocada:
+            </p>
+            <Tabla
+              cabeceras={["Entrada", "Error léxico"]}
+              monoCols={[0]}
+              filas={[
+                ["x = 12abc;", "Número mal formado '12abc': los nombres no empiezan con un dígito y los números no llevan letras"],
+                ["x = 12.;", "Decimal incompleto '12.': falta un dígito después del punto, escribe 12.0"],
+                ["x = .5;", "Decimal incompleto '.5': falta la parte entera, escribe 0.5"],
+                ['imprimir("a\\q");', "Secuencia de escape '\\q' no válida: usa \\\" \\\\ \\n o \\t"],
+                ["/* sin cerrar", "Comentario sin cerrar: falta '*/' para terminar el comentario"],
+                ["x = 1; // nota", "'//' es la división entera, no un comentario: los comentarios de una línea empiezan con '#'"],
+              ]}
+            />
+            <p>
+              La pestaña <strong>Símbolos</strong> del editor muestra la <strong>tabla de símbolos</strong> que se arma con los
+              tokens: cada identificador distinto, dónde aparece por primera vez y en qué líneas se usa.
             </p>
           </Portada>
+
+          <Seccion id="automata" titulo="Autómata de números">
+            <p>
+              Cada expresión regular del lexer equivale a un <strong>autómata finito determinista</strong> (AFD). Este es el de
+              los números: lee dígitos y un punto, y según dónde termine decide el token o el error.
+            </p>
+            <AutomataNumeros />
+            <Tabla
+              cabeceras={["Entrada", "Recorrido", "Resultado"]}
+              monoCols={[0, 1]}
+              filas={[
+                ["15", "q0 → q1 → q1", "ENTERO 15"],
+                ["15.5", "q0 → q1 → q1 → q2 → q3", "DECIMAL 15.5"],
+                ["15.", "q0 → q1 → q1 → q2 → ✕", "Error: decimal incompleto"],
+                ["15ab", "q0 → q1 → q1 → ✕", "Error: número mal formado"],
+              ]}
+            />
+            <Probar codigo={"INICIO\nentero = 15;\ndecimal = 15.5;\nmal = 15.;\nFIN\n"} />
+          </Seccion>
 
           <Portada id="sintactico" tinta="celeste" fase="Fase 2 · PLY yacc" titulo="Análisis sintáctico">
             <p>
@@ -409,12 +523,118 @@ export default function Docs() {
               <Mono>right</Mono> de derecha a izquierda (<Mono>2 ^ 3 ^ 2</Mono> es <Mono>2 ^ (3 ^ 2)</Mono>):
             </p>
             <pre className="overflow-x-auto bg-tinta-2 px-5 py-4 font-codigo text-[0.875rem] leading-relaxed text-papel">{PRECEDENCIA}</pre>
+            <div className="grid gap-px border-2 border-tinta bg-tinta sm:grid-cols-4">
+              {(
+                [
+                  [String(GRAMATICA.producciones.length - 1), "producciones"],
+                  [String(GRAMATICA.estados), "estados LALR"],
+                  [
+                    String(GRAMATICA.conflictos.desplazamiento_reduccion + GRAMATICA.conflictos.reduccion_reduccion),
+                    "conflictos sin resolver",
+                  ],
+                  [String(GRAMATICA.conflictos_resueltos_por_precedencia), "resueltos por precedencia"],
+                ] as [string, string][]
+              ).map(([valor, nombre]) => (
+                <div key={nombre} className="bg-papel px-4 py-3">
+                  <p className="letra-cartel text-[2.25rem] leading-none text-tinta">{valor}</p>
+                  <p className="mt-1 text-cuerpo-sm text-humo">{nombre}</p>
+                </div>
+              ))}
+            </div>
+            <p>
+              PLY construye la tabla LALR(1) al arrancar el backend. La gramática no tiene conflictos de desplazamiento-reducción
+              ni de reducción-reducción sin resolver: las ambigüedades de las expresiones (por ejemplo, si{" "}
+              <Mono>1 + 2 * 3</Mono> se reduce antes o después del <Mono>*</Mono>) las decide la tabla de precedencia. Un test
+              del backend falla si algún cambio en la gramática introduce un conflicto.
+            </p>
             <p>
               Si un token aparece donde la gramática no lo permite, se produce un <strong>error sintáctico</strong>. El
               compilador revisa qué esperaba y te sugiere la causa más probable, por ejemplo que falta un <Mono>;</Mono> o
               cerrar un paréntesis.
             </p>
           </Portada>
+
+          <Seccion id="traza" titulo="Traza LALR">
+            <p>
+              Un analizador LALR es <strong>ascendente</strong>: lee los tokens de izquierda a derecha y en cada paso consulta su
+              tabla con el estado de la cima de la pila y el token de entrada. Hay cuatro acciones posibles:
+            </p>
+            <Tabla
+              cabeceras={["Acción", "Qué hace"]}
+              monoCols={[]}
+              filas={[
+                ["Desplazar", "Mete el token de entrada en la pila y pasa a un nuevo estado."],
+                ["Reducir", "Los últimos símbolos de la pila forman el lado derecho de una regla: los saca y pone en su lugar el no terminal del lado izquierdo."],
+                ["Aceptar", "La pila quedó solo con programa y la entrada terminó ($end): el programa es correcto."],
+                ["Error", "La tabla no tiene acción para ese token: es un error sintáctico."],
+              ]}
+            />
+            <p>
+              La pestaña <strong>Traza LALR</strong> del editor muestra todos los pasos para tu programa, con la pila de estados y
+              símbolos, la entrada que falta y la regla de cada reducción (su número <Mono>R#</Mono> es el de la{" "}
+              <a href="#gramatica" className="underline decoration-celeste decoration-2 underline-offset-4">
+                gramática completa
+              </a>
+              ). Estos son los pasos principales para <Mono>INICIO x = 2; FIN</Mono>:
+            </p>
+            <Tabla cabeceras={["Pila (símbolos)", "Entrada", "Acción"]} monoCols={[0, 1, 2]} filas={TRAZA_EJEMPLO} />
+            <p>
+              Leídas de abajo hacia arriba, las reducciones forman una <strong>derivación por la derecha</strong>: por eso a LALR
+              se le llama un analizador LR (izquierda a derecha, derivación por la derecha, en reversa).
+            </p>
+            <Probar codigo={"INICIO\nx = 2;\nFIN\n"} />
+          </Seccion>
+
+          <Seccion id="recuperacion" titulo="Recuperación de errores">
+            <p>
+              Un compilador no debe detenerse en el primer error sintáctico: si lo hiciera, el alumno corregiría un error,
+              ejecutaría y encontraría el siguiente, uno por vez. Huarango combina dos estrategias de recuperación para reportar
+              hasta 10 errores en una sola pasada:
+            </p>
+            <Tabla
+              cabeceras={["Estrategia", "Cómo funciona", "Ejemplo"]}
+              monoCols={[2]}
+              filas={[
+                [
+                  "A nivel de frase",
+                  "Si la causa es clara (falta ;, ), } o FIN), el parser inserta el token que falta y vuelve a leer el que falló, como si el alumno lo hubiera escrito.",
+                  "imprimir(1)  ← falta ;",
+                ],
+                [
+                  "Modo pánico",
+                  "Si no hay reparación local, PLY desapila estados hasta uno que acepte el token especial error y descarta tokens hasta un punto de sincronización: ';' para una instrucción o ')' para una condición.",
+                  "x = ;",
+                ],
+              ]}
+            />
+            <pre className="overflow-x-auto bg-tinta-2 px-5 py-4 font-codigo text-[0.875rem] leading-relaxed text-papel">{RECUPERACION}</pre>
+            <p>
+              Después de un error, PLY espera tres tokens desplazados con éxito antes de reportar otro: así se evitan los errores
+              en cascada que solo son consecuencia del primero. Este programa tiene tres errores y se reportan los tres:
+            </p>
+            <Probar codigo={"INICIO\nimprimir(1)\nimprimir(2)\nx = ;\nFIN\n"} />
+          </Seccion>
+
+          <Seccion id="derivacion" titulo="Derivación y AST">
+            <p>
+              El analizador construye dos árboles distintos a partir del mismo programa. Las pestañas{" "}
+              <strong>Derivación</strong> y <strong>Árbol</strong> del editor muestran los dos:
+            </p>
+            <Tabla
+              cabeceras={["", "Árbol de derivación", "Árbol de sintaxis abstracta (AST)"]}
+              monoCols={[]}
+              filas={[
+                ["Qué es", "El árbol sintáctico concreto: una rama por cada regla aplicada.", "Solo la estructura que importa para ejecutar."],
+                ["Nodos internos", "No terminales (expresion, sentencia, sentencias…)", "Construcciones del lenguaje (Asignacion, Si, OperacionBinaria…)"],
+                ["Hojas", "Todos los tokens, incluidos ;, ( ) y { }", "Valores y nombres de variables"],
+                ["Se obtiene", "De las reducciones de la traza LALR", "De las acciones p[0] = … de cada regla"],
+              ]}
+            />
+            <p>
+              Las hojas del árbol de derivación, leídas de izquierda a derecha, son exactamente los tokens del programa (un test
+              del backend lo comprueba). Las producciones vacías aparecen como una hoja <Mono>ε</Mono>.
+            </p>
+          </Seccion>
 
           <Portada id="arbol" tinta="celeste" fase="Fase 2 · resultado" titulo="El árbol (AST)">
             <p>
@@ -430,7 +650,10 @@ export default function Docs() {
             </div>
           </Portada>
 
-          <Portada id="interprete" tinta="verde" fase="Fases 3 y 4" titulo="El intérprete">
+          <Portada id="interprete" tinta="verde" fase="Extra · fases 3 y 4" titulo="El intérprete">
+            <p>
+              Esta parte va más allá del análisis léxico y sintáctico: existe para que el programa muestre su resultado.
+            </p>
             <p>
               Huarango no genera código máquina: un <strong>intérprete</strong> propio recorre el árbol y ejecuta cada nodo. No
               usa <Mono>eval</Mono> de Python. Guarda las variables en una tabla de símbolos, calcula las expresiones de abajo
@@ -465,8 +688,8 @@ export default function Docs() {
             <div className="flex flex-col gap-px border-2 border-tinta bg-tinta">
               {(
                 [
-                  ["amarillo", "Léxico", "Un carácter que el lenguaje no reconoce, una cadena sin cerrar o una palabra clave mal escrita.", "x = 5 @ 2;"],
-                  ["celeste", "Sintáctico", "Los tokens no siguen la gramática: falta ;, ) o }.", "x = 5"],
+                  ["amarillo", "Léxico", "Un carácter que el lenguaje no reconoce, un número mal formado, una cadena o un comentario sin cerrar, // usado como comentario, una palabra clave mal escrita.", "x = 12abc;"],
+                  ["celeste", "Sintáctico", "Los tokens no siguen la gramática: falta ;, ) o }. Se reportan varios en una pasada.", "x = 5"],
                   ["naranja", "Semántico", "Está bien escrito pero no tiene sentido.", "imprimir(y);   ← y no existe"],
                   ["verde", "Ejecución", "Algo falla al calcular.", "x = 1 / 0;"],
                   ["fucsia", "Límite", "El programa tarda demasiado o no termina.", "MIENTRAS (1 == 1) { }"],
@@ -483,15 +706,71 @@ export default function Docs() {
             </div>
           </Seccion>
 
+          <Seccion id="patrones" titulo="Patrones del lexer">
+            <p>
+              Las expresiones regulares exactas de <Mono>lexer.py</Mono>, en el orden en que PLY las prueba: primero las
+              definidas como funciones (en el orden del archivo) y luego las definidas como cadenas, de la más larga a la más
+              corta. Se ignoran los espacios, tabulaciones y retornos de carro.
+            </p>
+            <Tabla
+              cabeceras={["Regla", "Expresión regular", "Produce"]}
+              monoCols={[0, 1]}
+              filas={GRAMATICA.lexer.map((r) => [r.nombre, r.patron, r.produce_token ? "Token" : (r.descripcion ?? "Se descarta")])}
+            />
+          </Seccion>
+
           <Seccion id="gramatica" titulo="Gramática completa">
-            <p>La gramática exacta que PLY yacc usa para construir el analizador sintáctico:</p>
-            <pre className="overflow-x-auto bg-tinta-2 px-5 py-4 font-codigo text-[0.8125rem] leading-relaxed text-papel">{GRAMATICA}</pre>
+            <p>
+              La gramática exacta que PLY yacc usa para construir el analizador {GRAMATICA.metodo}, generada desde{" "}
+              <Mono>parser.py</Mono>. El símbolo inicial es <Mono>{GRAMATICA.simbolo_inicial}</Mono>; los no terminales van en
+              minúsculas y los terminales (tokens) en mayúsculas. El número <Mono>R#</Mono> es el que aparece en la traza LALR.
+              Las reglas con <Mono>error</Mono> son las producciones de error para la recuperación en modo pánico.
+            </p>
+            <div className="overflow-x-auto bg-tinta-2 px-5 py-4 font-codigo text-[0.8125rem] leading-relaxed text-papel">
+              <table className="border-collapse">
+                <tbody>
+                  {produccionesAgrupadas().flatMap(([izquierda, producciones]) =>
+                    producciones.map((p, i) => (
+                      <tr key={p.numero}>
+                        <td className="pr-3 text-right align-top text-humo-claro">R{p.numero}</td>
+                        <td className="pr-2 align-top font-bold text-celeste">{i === 0 ? izquierda : ""}</td>
+                        <td className="pr-2 align-top text-humo-claro">{i === 0 ? "→" : "|"}</td>
+                        <td className="whitespace-pre align-top">
+                          {p.derecha.length === 0 ? (
+                            <span className="text-humo-claro">ε</span>
+                          ) : (
+                            p.derecha.map((simbolo, j) => (
+                              <span
+                                key={j}
+                                className={
+                                  simbolo === "error" ? "text-fucsia" : GRAMATICA.no_terminales.includes(simbolo) ? "text-celeste" : "text-papel"
+                                }
+                              >
+                                {simbolo}
+                                {j < p.derecha.length - 1 ? " " : ""}
+                              </span>
+                            ))
+                          )}
+                        </td>
+                      </tr>
+                    )),
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <p>Tabla de precedencia, de menor a mayor prioridad:</p>
+            <Tabla
+              cabeceras={["Nivel", "Asociatividad", "Tokens"]}
+              monoCols={[1, 2]}
+              filas={GRAMATICA.precedencia.map((nivel, i) => [String(i + 1), nivel.asociatividad, nivel.tokens.join(" ")])}
+            />
           </Seccion>
 
           <Seccion id="api" titulo="API del compilador">
             <p>
-              El editor llama a <Mono>POST /api/ejecutar</Mono> con <Mono>{'{"codigo": "..."}'}</Mono>. La respuesta trae todo lo
-              que muestran los paneles:
+              El editor llama a <Mono>POST /api/ejecutar</Mono> con <Mono>{'{"codigo": "...", "traza": true}'}</Mono>. Con{" "}
+              <Mono>traza</Mono> en <Mono>true</Mono> la respuesta incluye además la traza LALR y el árbol de derivación (para
+              programas de hasta 500 tokens). La respuesta trae todo lo que muestran los paneles:
             </p>
             <pre className="overflow-x-auto bg-tinta-2 px-5 py-4 font-codigo text-[0.8125rem] leading-relaxed text-papel">{`{
   "exito": true,
@@ -500,13 +779,20 @@ export default function Docs() {
   "registros": [],
   "variables": {"promedio": {"tipo": "decimal", "valor": 15.5}},
   "tokens": [{"tipo": "INICIO", "valor": "INICIO", "linea": 1, "columna": 1}],
+  "simbolos": [{"nombre": "promedio", "linea": 8, "columna": 5, "apariciones": 2, "lineas": [8, 9]}],
+  "arbol": {"tipo": "Programa", "sentencias": [...]},
+  "traza": {"pasos": [{"estado": 0, "estados": [0], "simbolos": [], "entrada": ["INICIO", ...],
+                       "accion": "desplazar", "ir_a": 2}, ...], "completa": true, "motivo": null},
+  "derivacion": {"simbolo": "programa", "terminal": false, "regla": 1, "hijos": [...]},
   "diagnosticos": [],
   "duracion_ms": 1.4
 }`}</pre>
             <p>
               Si hay un error, <Mono>exito</Mono> es <Mono>false</Mono> y <Mono>diagnosticos</Mono> trae{" "}
               <Mono>categoria</Mono>, <Mono>mensaje</Mono>, <Mono>linea</Mono>, <Mono>columna</Mono> y <Mono>longitud</Mono>.
-              El servidor no guarda tu código ni la salida.
+              Los errores sintácticos pueden ser varios. <Mono>GET /api/gramatica</Mono> devuelve las producciones, la tabla de
+              precedencia, los patrones del lexer y el número de estados y conflictos. El servidor no guarda tu código ni la
+              salida.
             </p>
           </Seccion>
         </article>

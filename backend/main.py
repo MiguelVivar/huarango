@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from compilador.compilar import MAX_CARACTERES, ejecutar_codigo
+from compilador.gramatica import describir
 from compilador.interprete import Limites
 
 
@@ -35,6 +36,8 @@ app.add_middleware(
 
 class Solicitud(BaseModel):
     codigo: str = Field(max_length=MAX_CARACTERES * 5)
+    # La traza LALR y el árbol de derivación pesan más que el resto: solo se calculan si se piden.
+    traza: bool = False
 
 
 @app.get('/api/salud')
@@ -42,10 +45,15 @@ def salud():
     return {'estado': 'ok'}
 
 
+@app.get('/api/gramatica')
+def gramatica():
+    return describir()
+
+
 @app.post('/api/ejecutar')
 def ejecutar(solicitud: Solicitud):
     inicio = time.perf_counter()
-    respuesta = ejecutar_codigo(solicitud.codigo, limites)
+    respuesta = ejecutar_codigo(solicitud.codigo, limites, trazar=solicitud.traza)
     duracion = round((time.perf_counter() - inicio) * 1000, 2)
     # Nunca se registra el código ni la salida del alumno, solo categoría, posición y duración.
     if respuesta['diagnosticos']:

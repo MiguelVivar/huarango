@@ -143,6 +143,11 @@ class Interprete:
             if derecha == 0:
                 self.error(nodo, "División entre cero", EJECUCION)
             return izquierda / derecha
+        if operador in ('//', '%'):
+            if derecha == 0:
+                nombre = 'División entera' if operador == '//' else 'Residuo de una división'
+                self.error(nodo, f"{nombre} entre cero", EJECUCION)
+            return izquierda // derecha if operador == '//' else izquierda % derecha
         return self.potencia(nodo, izquierda, derecha)
 
     def potencia(self, nodo, base, exponente):
