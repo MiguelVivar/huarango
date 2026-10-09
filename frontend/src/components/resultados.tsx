@@ -6,6 +6,7 @@ import { useState } from "react";
 import { formatearValor, type AccionLALR, type Categoria, type PasoTraza, type Respuesta } from "@/lib/api";
 import { textoRegla } from "@/lib/gramatica";
 import { FASES, FONDO, TEXTO, tintaDeToken } from "@/lib/tintas";
+import Terminal from "@/components/terminal";
 
 const Diagramas = dynamic(() => import("@/components/diagramas"), { ssr: false });
 
@@ -31,12 +32,14 @@ type Props = {
   errorConexion: string | null;
   ejecutando: boolean;
   mensajeLogro?: string | null;
+  /** Nombre del archivo que aparece en la terminal. */
+  archivo?: string;
   /** Muestra las vistas del compilador: símbolos, traza LALR, derivación, árbol y flujo (solo en el editor completo). */
   conDiagramas?: boolean;
   alSaltar?: (linea: number) => void;
 };
 
-export default function Resultados({ respuesta, errorConexion, ejecutando, mensajeLogro, conDiagramas = false, alSaltar }: Props) {
+export default function Resultados({ respuesta, errorConexion, ejecutando, mensajeLogro, archivo, conDiagramas = false, alSaltar }: Props) {
   const PESTANAS: Pestana[] = conDiagramas
     ? ["salida", "variables", "registros", "tokens", "simbolos", "traza", "derivacion", "arbol", "flujo"]
     : ["salida", "variables", "registros", "tokens"];
@@ -53,6 +56,7 @@ export default function Resultados({ respuesta, errorConexion, ejecutando, mensa
     flujo: 0,
   };
   const esDiagrama = DIAGRAMAS.includes(pestana);
+  const esTerminal = pestana === "salida";
 
   return (
     <section aria-label="Resultados" className="flex h-full min-h-0 flex-col bg-tinta">
@@ -104,12 +108,19 @@ export default function Resultados({ respuesta, errorConexion, ejecutando, mensa
         role="tabpanel"
         id="panel-resultado"
         aria-labelledby={`pestana-${pestana}`}
-        aria-live={esDiagrama ? undefined : "polite"}
-        className={`min-h-0 flex-1 ${esDiagrama ? "flex flex-col" : "overflow-auto px-5 pb-5"}`}
+        aria-live={esDiagrama || esTerminal ? undefined : "polite"}
+        className={`min-h-0 flex-1 ${esDiagrama || esTerminal ? "flex flex-col" : "overflow-auto px-5 pb-5"}`}
       >
-        {!esDiagrama && <div aria-hidden className="h-5" />}
-        {pestana === "salida" && (
-          <Salida respuesta={respuesta} errorConexion={errorConexion} ejecutando={ejecutando} mensajeLogro={mensajeLogro} />
+        {!esDiagrama && !esTerminal && <div aria-hidden className="h-5" />}
+        {esTerminal && (
+          <>
+            <div className="min-h-0 flex-1">
+              <Terminal respuesta={respuesta} errorConexion={errorConexion} ejecutando={ejecutando} archivo={archivo} />
+            </div>
+            {mensajeLogro && !ejecutando && (
+              <p className="shrink-0 bg-amarillo px-4 py-3 text-cuerpo-sm font-bold text-tinta">{mensajeLogro}</p>
+            )}
+          </>
         )}
         {pestana === "variables" && <Variables respuesta={respuesta} />}
         {pestana === "registros" && <Registros respuesta={respuesta} />}
@@ -132,55 +143,6 @@ export default function Resultados({ respuesta, errorConexion, ejecutando, mensa
 
 function Vacio({ children }: { children: React.ReactNode }) {
   return <p className="max-w-sm text-cuerpo-sm text-humo-claro">{children}</p>;
-}
-
-function Salida({ respuesta, errorConexion, ejecutando, mensajeLogro }: Props) {
-  if (ejecutando) {
-    return <p className="etiqueta text-verde">Compilando…</p>;
-  }
-  if (errorConexion) {
-    return <Diagnostico categoria="conexion" mensaje={errorConexion} />;
-  }
-  if (!respuesta) {
-    return (
-      <div className="flex flex-col gap-3">
-        <p className="letra-cartel text-titulo text-papel">Listo para ejecutar</p>
-        <Vacio>
-          Presiona <span className="etiqueta text-verde">Ejecutar</span> o{" "}
-          <kbd className="font-codigo text-papel">Ctrl + Enter</kbd>. Aquí aparecerá lo que imprima tu programa.
-        </Vacio>
-      </div>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-5">
-      {respuesta.salida.length > 0 && (
-        <ol className="flex flex-col border-l-2 border-tinta-3">
-          {respuesta.salida.map((linea, i) => (
-            <li key={i} className="flex gap-4 py-0.5 pl-4 font-codigo text-[1.125rem] leading-relaxed">
-              <span className="w-6 shrink-0 text-right text-[0.8125rem] leading-[1.9] text-humo-claro">{i + 1}</span>
-              <span className="whitespace-pre-wrap break-words text-papel">{linea}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-      {respuesta.exito && respuesta.salida.length === 0 && (
-        <Vacio>El programa terminó sin imprimir nada. Prueba con imprimir(...).</Vacio>
-      )}
-      {respuesta.diagnosticos.map((d, i) => (
-        <Diagnostico key={i} categoria={d.categoria} mensaje={d.mensaje} linea={d.linea} columna={d.columna} />
-      ))}
-      {respuesta.exito && (
-        <p className="flex items-center gap-2 text-cuerpo-sm text-humo-claro">
-          <span aria-hidden className="inline-block size-2.5 bg-verde" />
-          Terminó bien · {respuesta.tokens.length} tokens · {respuesta.duracion_ms} ms
-        </p>
-      )}
-      {mensajeLogro && (
-        <p className="bg-amarillo px-4 py-3 text-cuerpo-sm font-bold text-tinta">{mensajeLogro}</p>
-      )}
-    </div>
-  );
 }
 
 export function Diagnostico({
