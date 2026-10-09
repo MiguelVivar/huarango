@@ -101,7 +101,7 @@ export default function EditorSolo() {
     }
     cambiar(resultado.codigo);
     setOrigen(resultado.nombre);
-    setArchivo(resultado.nombre.toLowerCase().endsWith(".hua") ? resultado.nombre : nombreDeArchivo(resultado.nombre.replace(/\.[^.]+$/, "")));
+    setArchivo(resultado.nombre);
     avisar(`Importado ${resultado.nombre}: ejecútalo con Ctrl + Enter.`);
   };
 
@@ -136,7 +136,7 @@ export default function EditorSolo() {
           <input
             ref={selectorArchivo}
             type="file"
-            accept=".hua,.txt,text/plain"
+            accept=".hua"
             className="sr-only"
             tabIndex={-1}
             aria-hidden
@@ -148,7 +148,7 @@ export default function EditorSolo() {
           <button
             type="button"
             onClick={() => selectorArchivo.current?.click()}
-            title="Abrir un archivo .hua o .txt (también puedes soltarlo sobre el editor)"
+            title="Abrir un programa .hua (también puedes soltarlo sobre el editor)"
             className="etiqueta border-2 border-tinta-3 px-4 py-2.5 text-humo-claro transition-colors hover:border-celeste hover:text-papel"
           >
             Importar

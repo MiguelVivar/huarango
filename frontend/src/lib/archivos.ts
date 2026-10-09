@@ -30,7 +30,15 @@ export function exportar(codigo: string, nombre: string) {
 
 export type Importado = { codigo: string; nombre: string } | { error: string };
 
+export function esHuarango(nombre: string) {
+  return nombre.toLowerCase().endsWith(EXTENSION);
+}
+
 export async function importar(archivo: File): Promise<Importado> {
+  // El filtro del diálogo se puede saltar («Todos los archivos») y al arrastrar no existe: se valida aquí.
+  if (!esHuarango(archivo.name)) {
+    return { error: `«${archivo.name}» no es un programa de Huarango: solo se pueden importar archivos ${EXTENSION}.` };
+  }
   if (archivo.size > MAX_BYTES) {
     return { error: `«${archivo.name}» es demasiado grande: un programa admite hasta ${MAX_CARACTERES.toLocaleString("es")} caracteres.` };
   }
@@ -39,7 +47,7 @@ export async function importar(archivo: File): Promise<Importado> {
   try {
     texto = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    return { error: `«${archivo.name}» no es un archivo de texto (UTF-8). Guarda el programa como texto plano .hua o .txt.` };
+    return { error: `«${archivo.name}» no se puede leer como texto (UTF-8): guárdalo de nuevo como texto plano.` };
   }
   // Se quitan la marca BOM y los finales de línea de Windows para que las columnas de los errores coincidan.
   texto = texto.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
