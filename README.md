@@ -16,6 +16,31 @@ El sistema visual («cartel chicha») está en `DESIGN.md`; el contexto del prod
 Next.js + Monaco  →  POST /api/ejecutar  →  FastAPI  →  PLY lex  →  PLY yacc (AST)  →  intérprete
 ```
 
+## Estructura del backend (MVC)
+
+```
+backend/
+├── main.py                       arma FastAPI y registra las rutas
+└── huarango/
+    ├── configuracion.py          límites y orígenes (variables COMPILADOR_*)
+    ├── modelos/                  el compilador; no sabe nada de HTTP
+    │   ├── lexer.py              análisis léxico (PLY lex)
+    │   ├── parser.py             análisis sintáctico LALR(1) (PLY yacc), traza y recuperación de errores
+    │   ├── arbol.py              nodos del AST
+    │   ├── interprete.py         análisis semántico y ejecución
+    │   ├── simbolos.py           tabla de símbolos
+    │   ├── errores.py            diagnósticos con línea y columna
+    │   └── gramatica.py          describe la gramática leída de PLY
+    ├── vistas/                   la forma JSON que entra y que sale
+    │   ├── esquemas.py           solicitud de /api/ejecutar
+    │   └── respuesta.py          tokens, AST, variables y diagnósticos como diccionarios
+    └── controladores/
+        ├── compilacion.py        léxico → sintáctico → ejecución
+        └── api.py                rutas /api/salud, /api/gramatica, /api/ejecutar
+```
+
+Las dependencias van en un solo sentido: controladores → vistas → modelos. `tests/test_arquitectura.py` falla si un modelo importa una vista, un controlador o FastAPI.
+
 ## Arranque con Docker (demo)
 
 Requiere Docker Desktop encendido.
@@ -81,17 +106,17 @@ FIN
 
 `//` cumple dos papeles y el lexer los separa por contexto: justo después de un valor (número, texto, variable o `)`) en la misma línea es la división entera; en cualquier otro lugar abre un comentario de línea. En `x = 7 // 2; // mitad`, la primera es división y la segunda comentario. `//` y `%` siguen la semántica de Python: redondean hacia abajo (`-7 // 2` → `-4`, `-7 % 2` → `1`).
 
-La gramática completa y los tipos de error están en la página **Referencia del lenguaje** del playground y en `backend/compilador/parser.py`.
+La gramática completa y los tipos de error están en la página **Referencia del lenguaje** del playground y en `backend/huarango/modelos/parser.py`.
 
 ### Etapas y errores
 
 | Etapa | Módulo | Error típico |
 |---|---|---|
-| Léxica | `compilador/lexer.py` | carácter ilegal, número mal formado (`12abc`), decimal incompleto (`12.`, `.5`), escape inválido, cadena o comentario sin cerrar, `si` en vez de `SI` |
-| Sintáctica | `compilador/parser.py` | falta `;`, `)`, `}`, `INICIO` o `FIN`; sobra `}` o `)`; instrucciones después de `FIN` |
-| Semántica | `compilador/interprete.py` | variable sin valor, tipos incorrectos en `registrar` |
-| Ejecución | `compilador/interprete.py` | división entre cero, raíz de negativo |
-| Límite | `compilador/interprete.py` | `MIENTRAS` que no termina (100 000 pasos o 2 s) |
+| Léxica | `huarango/modelos/lexer.py` | carácter ilegal, número mal formado (`12abc`), decimal incompleto (`12.`, `.5`), escape inválido, cadena o comentario sin cerrar, `si` en vez de `SI` |
+| Sintáctica | `huarango/modelos/parser.py` | falta `;`, `)`, `}`, `INICIO` o `FIN`; sobra `}` o `)`; instrucciones después de `FIN` |
+| Semántica | `huarango/modelos/interprete.py` | variable sin valor, tipos incorrectos en `registrar` |
+| Ejecución | `huarango/modelos/interprete.py` | división entre cero, raíz de negativo |
+| Límite | `huarango/modelos/interprete.py` | `MIENTRAS` que no termina (100 000 pasos o 2 s) |
 
 Cada error devuelve categoría, mensaje, línea y columna; el editor subraya la posición. El lexer reporta todos los errores léxicos en una pasada y el parser hasta 10 errores sintácticos, con dos estrategias de recuperación:
 

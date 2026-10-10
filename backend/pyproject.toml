@@ -27,5 +27,5 @@ line-length = 120
 select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
-"compilador/lexer.py" = ["N816"]
-"compilador/parser.py" = ["E501"]
+"huarango/modelos/lexer.py" = ["N816"]
+"huarango/modelos/parser.py" = ["E501"]

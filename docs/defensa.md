@@ -4,7 +4,7 @@ Preguntas probables del profesor y la respuesta corta, con el archivo donde most
 
 ## 1. ¿Qué tipo de analizador sintáctico es?
 
-LALR(1), ascendente, generado por PLY yacc a partir de las funciones `p_*` de `backend/compilador/parser.py`. El docstring de cada función es la regla de la gramática. La gramática tiene 0 conflictos sin resolver; los de las expresiones (`a + b * c`) los resuelve la tabla `precedence`. Un test (`test_gramatica_sin_conflictos`) falla si aparece un conflicto nuevo.
+LALR(1), ascendente, generado por PLY yacc a partir de las funciones `p_*` de `backend/huarango/modelos/parser.py`. El docstring de cada función es la regla de la gramática. La gramática tiene 0 conflictos sin resolver; los de las expresiones (`a + b * c`) los resuelve la tabla `precedence`. Un test (`test_gramatica_sin_conflictos`) falla si aparece un conflicto nuevo.
 
 ## 2. ¿Qué muestra la pestaña Traza LALR?
 
@@ -57,8 +57,20 @@ Es la misma idea con la que JavaScript distingue `/` (dividir) de `/regex/`. Fun
 
 ## 6. ¿Qué es la tabla de símbolos?
 
-Una tabla armada con los tokens `IDENTIFICADOR` del análisis léxico: cada nombre distinto, dónde aparece primero y en qué líneas se usa (`tabla_de_simbolos` en `compilar.py`). Los valores de las variables durante la ejecución están en otra pestaña, Variables, que llena el intérprete.
+Una tabla armada con los tokens `IDENTIFICADOR` del análisis léxico: cada nombre distinto, dónde aparece primero y en qué líneas se usa (`tabla_de_simbolos` en `huarango/modelos/simbolos.py`). Los valores de las variables durante la ejecución están en otra pestaña, Variables, que llena el intérprete.
 
 ## 7. ¿Por qué hay un candado (`threading.Lock`) en el parser?
 
 El parser de PLY es un único objeto que guarda sus pilas dentro de sí mismo. FastAPI atiende peticiones en varios hilos; sin el candado, dos alumnos que ejecutan a la vez mezclarían sus pilas.
+
+## 8. ¿Cómo está organizado el backend?
+
+En MVC, con el compilador como modelo:
+
+| Capa | Carpeta | Qué hace |
+|---|---|---|
+| Modelo | `huarango/modelos/` | El compilador: `lexer.py` (PLY lex), `parser.py` (PLY yacc), `arbol.py` (AST), `interprete.py` (semántica y ejecución), `simbolos.py` y `errores.py`. No sabe nada de HTTP |
+| Vista | `huarango/vistas/` | La forma del JSON: lo que llega (`esquemas.py`) y lo que se devuelve (`respuesta.py`: tokens, AST, variables y diagnósticos como diccionarios) |
+| Controlador | `huarango/controladores/` | `compilacion.py` lleva el programa por las fases (léxico → sintáctico → ejecución) y se detiene en la primera que falla; `api.py` expone las rutas `/api` |
+
+La regla: un modelo nunca importa una vista ni un controlador. Así el mismo `lexer.py` y `parser.py` sirven para la web, para los tests o para un comando de terminal. `tests/test_arquitectura.py` lo comprueba.

@@ -1,7 +1,7 @@
 import pytest
 
-from compilador.compilar import ejecutar_codigo, tokenizar
-from compilador.interprete import Limites
+from huarango.controladores.compilacion import ejecutar_codigo, tokenizar
+from huarango.modelos.interprete import Limites
 
 CONSIGNA = '''INICIO
 continuar = 1;

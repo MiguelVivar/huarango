@@ -2,8 +2,8 @@ import math
 import time
 from dataclasses import dataclass, field
 
-from compilador import arbol
-from compilador.errores import EJECUCION, LIMITE, SEMANTICO, Diagnostico, ErrorCompilador
+from huarango.modelos import arbol
+from huarango.modelos.errores import EJECUCION, LIMITE, SEMANTICO, Diagnostico, ErrorCompilador
 
 
 @dataclass(frozen=True)

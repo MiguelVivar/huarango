@@ -5,9 +5,9 @@ from dataclasses import dataclass, field
 import ply.yacc as yacc
 from ply.lex import LexToken
 
-from compilador import arbol
-from compilador.errores import SINTACTICO, Diagnostico, calcular_columna
-from compilador.lexer import nuevo_lexer, tokens  # noqa: F401  (PLY lee la lista de tokens de este módulo)
+from huarango.modelos import arbol
+from huarango.modelos.errores import SINTACTICO, Diagnostico, calcular_columna
+from huarango.modelos.lexer import nuevo_lexer, tokens  # noqa: F401  (PLY lee la lista de tokens de este módulo)
 
 MAX_ERRORES = 10
 MAX_INSERCIONES = 20
