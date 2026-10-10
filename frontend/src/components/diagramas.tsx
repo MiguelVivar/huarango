@@ -45,7 +45,7 @@ function BotonZoom({ titulo, alPulsar, children }: { titulo: string; alPulsar: (
       title={titulo}
       aria-label={titulo}
       onClick={alPulsar}
-      className="min-w-9 bg-tinta px-2 py-1 font-codigo text-[0.8125rem] text-papel transition-colors hover:bg-tinta-2 hover:text-amarillo"
+      className="min-w-8 bg-tinta px-2 py-0.5 font-codigo text-[0.75rem] text-papel transition-colors hover:bg-tinta-2 hover:text-amarillo"
     >
       {children}
     </button>
@@ -61,7 +61,7 @@ function Lienzo({ ancho, alto, etiqueta, children }: { ancho: number; alto: numb
   const ajustar = (minimo = 0.3) => {
     const caja = marco.current?.getBoundingClientRect();
     if (!caja || caja.width === 0) return;
-    const encaje = Math.min((caja.width - 16) / (ancho + MARGEN * 2), (caja.height - 56) / (alto + MARGEN * 2), 1.2);
+    const encaje = Math.min((caja.width - 16) / (ancho + MARGEN * 2), (caja.height - 16) / (alto + MARGEN * 2), 1.2);
     setEscala(limitar(Math.max(minimo, encaje)));
   };
 
@@ -74,7 +74,8 @@ function Lienzo({ ancho, alto, etiqueta, children }: { ancho: number; alto: numb
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div className="absolute right-3 top-3 z-10 flex gap-px border-2 border-tinta-3 bg-tinta-3">
+      {/* Barra propia sobre el lienzo: superpuesta tapaba la raíz del árbol en paneles angostos. */}
+      <div className="flex shrink-0 justify-end gap-px border-b border-tinta-3 bg-tinta-3">
         <BotonZoom titulo="Alejar" alPulsar={() => setEscala((e) => limitar(e - 0.15))}>
           −
         </BotonZoom>

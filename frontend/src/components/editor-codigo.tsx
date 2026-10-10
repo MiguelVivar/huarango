@@ -9,7 +9,12 @@ import { LENGUAJE, configuracion, monarch } from "@/lib/lenguaje";
 
 loader.config({ paths: { vs: "/monaco/vs" } });
 
-export type Salto = { linea: number; vez: number };
+export type Salto = { linea: number; columna?: number; vez: number };
+
+export type Cursor = { linea: number; columna: number; seleccionados: number };
+
+/** Acciones de Monaco que el IDE dispara desde sus menús y su paleta de comandos. */
+export type ControlEditor = { accion: (id: string) => void; enfocar: () => void };
 
 type Props = {
   valor: string;
@@ -23,6 +28,10 @@ type Props = {
    * historial de deshacer, su cursor y su desplazamiento al cambiar de pestaña.
    */
   archivo?: string;
+  alCursor?: (cursor: Cursor) => void;
+  control?: React.RefObject<ControlEditor | null>;
+  /** Minimapa a la derecha, como en VS Code (solo en pantallas anchas). */
+  minimapa?: boolean;
 };
 
 function registrarLenguaje(monaco: Monaco) {
@@ -110,7 +119,18 @@ const OPCIONES: editor.IStandaloneEditorConstructionOptions = {
  * "InstantiationService has been disposed", lo que tumbaba la página. Aquí el editor se crea en el
  * efecto y se destruye en su limpieza, sin reutilizar nunca una instancia ya destruida.
  */
-export default function EditorCodigo({ valor, diagnosticos, alCambiar, alEjecutar, enfocar = true, salto, archivo = "unico" }: Props) {
+export default function EditorCodigo({
+  valor,
+  diagnosticos,
+  alCambiar,
+  alEjecutar,
+  enfocar = true,
+  salto,
+  archivo = "unico",
+  alCursor,
+  control,
+  minimapa = false,
+}: Props) {
   const contenedor = useRef<HTMLDivElement>(null);
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
@@ -122,6 +142,9 @@ export default function EditorCodigo({ valor, diagnosticos, alCambiar, alEjecuta
   const modelos = useRef(new Map<string, editor.ITextModel>());
   const vistas = useRef(new Map<string, editor.ICodeEditorViewState | null>());
   const archivoRef = useRef(archivo);
+  const alCursorRef = useRef(alCursor);
+  const controlRef = useRef(control);
+  const saltoAplicado = useRef(0);
   const [listo, setListo] = useState(false);
 
   useEffect(() => {
@@ -129,6 +152,8 @@ export default function EditorCodigo({ valor, diagnosticos, alCambiar, alEjecuta
     alCambiarRef.current = alCambiar;
     alEjecutarRef.current = alEjecutar;
     enfocarRef.current = enfocar;
+    alCursorRef.current = alCursor;
+    controlRef.current = control;
   });
 
   useEffect(() => {
@@ -151,6 +176,25 @@ export default function EditorCodigo({ valor, diagnosticos, alCambiar, alEjecuta
           }
         });
         creado.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => alEjecutarRef.current());
+        const informar = () => {
+          const posicion = creado.getPosition();
+          const modeloActual = creado.getModel();
+          if (!posicion || !modeloActual) return;
+          const seleccionados = (creado.getSelections() ?? []).reduce((n: number, s: { startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number }) => n + modeloActual.getValueInRange(s).length, 0);
+          alCursorRef.current?.({ linea: posicion.lineNumber, columna: posicion.column, seleccionados });
+        };
+        creado.onDidChangeCursorSelection(informar);
+        creado.onDidChangeModel(informar);
+        informar();
+        if (controlRef.current) {
+          controlRef.current.current = {
+            accion: (id) => {
+              creado.focus();
+              creado.trigger("ide", id, null);
+            },
+            enfocar: () => creado.focus(),
+          };
+        }
         editorRef.current = creado;
         monacoRef.current = monaco;
         decoraciones.current = creado.createDecorationsCollection();
@@ -175,9 +219,14 @@ export default function EditorCodigo({ valor, diagnosticos, alCambiar, alEjecuta
       abiertos.clear();
       editorRef.current = null;
       decoraciones.current = null;
+      if (controlRef.current) controlRef.current.current = null;
       setListo(false);
     };
   }, []);
+
+  useEffect(() => {
+    if (listo) editorRef.current?.updateOptions({ minimap: { enabled: minimapa, renderCharacters: false, showSlider: "mouseover" } });
+  }, [minimapa, listo]);
 
   // Cambio de archivo: va antes que la sincronización del valor para no escribir el texto nuevo en el modelo
   // del archivo anterior.
@@ -231,11 +280,14 @@ export default function EditorCodigo({ valor, diagnosticos, alCambiar, alEjecuta
   useEffect(() => {
     const instancia = editorRef.current;
     const monaco = monacoRef.current;
-    if (!listo || !instancia || !monaco || !salto) return;
+    if (!listo || !instancia || !monaco || !salto || salto.vez === saltoAplicado.current) return;
     const modelo = instancia.getModel();
     if (!modelo || salto.linea < 1 || salto.linea > modelo.getLineCount()) return;
+    // Cada salto se aplica una sola vez: volver a esta pestaña no debe mover el cursor otra vez.
+    saltoAplicado.current = salto.vez;
     instancia.revealLineInCenter(salto.linea);
-    instancia.setPosition({ lineNumber: salto.linea, column: modelo.getLineFirstNonWhitespaceColumn(salto.linea) || 1 });
+    instancia.setPosition({ lineNumber: salto.linea, column: salto.columna ?? (modelo.getLineFirstNonWhitespaceColumn(salto.linea) || 1) });
+    instancia.focus();
     decoraciones.current?.set([
       {
         range: new monaco.Range(salto.linea, 1, salto.linea, 1),

@@ -1,18 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import Cabecera from "@/components/cabecera";
-import { EditorSoloCliente } from "@/components/clientes";
+import { IdeCliente } from "@/components/clientes";
 
 export const metadata: Metadata = { title: "Editor" };
 
+/** El editor es un IDE a pantalla completa: trae su propia barra de título y no usa la cabecera del sitio. */
 export default function PaginaEditor() {
   return (
-    <div className="flex min-h-dvh flex-col lg:h-dvh">
-      <Cabecera compacta />
-      <Suspense>
-        <EditorSoloCliente />
-      </Suspense>
-    </div>
+    <Suspense>
+      <IdeCliente />
+    </Suspense>
   );
 }

@@ -42,6 +42,8 @@ export const monarch: languages.IMonarchLanguage = {
 } as languages.IMonarchLanguage;
 
 export const configuracion: languages.LanguageConfiguration = {
+  // Ctrl+/ comenta con //: al inicio de una línea no hay un valor antes, así que el lexer lo toma como comentario.
+  comments: { lineComment: "//", blockComment: ["/*", "*/"] },
   brackets: [
     ["{", "}"],
     ["(", ")"],

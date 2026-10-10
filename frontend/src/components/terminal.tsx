@@ -12,6 +12,8 @@ type Props = {
   archivo?: string;
   /** Sin barra de título: para vistas previas dentro de otra tarjeta. */
   compacta?: boolean;
+  /** Dentro del panel del IDE: sin barra de título ni borde, ocupa todo el alto. */
+  enPanel?: boolean;
 };
 
 function Prompt({ comando, cursor = false }: { comando?: string; cursor?: boolean }) {
@@ -59,7 +61,7 @@ function LineaError({
 }
 
 /** Salida del programa con aspecto de terminal: el comando, lo que imprime, los errores y el estado final. */
-export default function Terminal({ respuesta, errorConexion, ejecutando, archivo = "programa.hua", compacta = false }: Props) {
+export default function Terminal({ respuesta, errorConexion, ejecutando, archivo = "programa.hua", compacta = false, enPanel = false }: Props) {
   const cuerpo = useRef<HTMLDivElement>(null);
   const comando = `huarango ${archivo}`;
 
@@ -120,8 +122,8 @@ export default function Terminal({ respuesta, errorConexion, ejecutando, archivo
   }
 
   return (
-    <div className={`flex min-h-0 flex-col bg-[#0A070D] ${compacta ? "border-2 border-tinta-3" : "h-full"}`}>
-      {!compacta && (
+    <div className={`flex min-h-0 flex-col ${enPanel ? "h-full" : `bg-[#0A070D] ${compacta ? "border-2 border-tinta-3" : "h-full"}`}`}>
+      {!compacta && !enPanel && (
         <div className="flex shrink-0 items-center gap-3 border-b-2 border-tinta-3 bg-tinta-2 px-4 py-2">
           <span aria-hidden className="flex gap-1.5">
             <span className="size-2.5 rounded-full bg-fucsia" />
@@ -135,7 +137,7 @@ export default function Terminal({ respuesta, errorConexion, ejecutando, archivo
         ref={cuerpo}
         role="log"
         aria-label="Salida del programa"
-        className={`min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words px-4 py-3 font-codigo text-[0.9375rem] leading-relaxed ${
+        className={`min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words font-codigo leading-relaxed ${enPanel ? "px-5 py-2 text-[0.875rem]" : "px-4 py-3 text-[0.9375rem]"} ${
           compacta ? "max-h-80" : ""
         }`}
       >
