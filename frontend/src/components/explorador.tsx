@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as E from "@/lib/espacio";
 
 type Accion =
-  | { tipo: "crear"; padre: string | null; clase: E.Tipo }
+  | { tipo: "crear"; padre: string | null; clase: E.Tipo; propuesto: string }
   | { tipo: "renombrar"; id: string };
 
 type Props = {
@@ -57,12 +57,14 @@ function BotonBarra({ titulo, onClick, children }: { titulo: string; onClick: ()
 }
 
 function CampoNombre({
+  modo,
   inicial,
   tipo,
   sangria,
   alConfirmar,
   alCancelar,
 }: {
+  modo: "crear" | "renombrar";
   inicial: string;
   tipo: E.Tipo;
   sangria: number;
@@ -85,7 +87,7 @@ function CampoNombre({
 
   const confirmar = () => {
     if (hecho.current) return;
-    if (valor.trim() === "" || valor === inicial) {
+    if (E.confirmacionNombre(modo, valor, inicial) === "cancelar") {
       hecho.current = true;
       alCancelar();
       return;
@@ -199,7 +201,9 @@ export default function Explorador({
   const empezarCrear = (clase: E.Tipo, desde: string | null = seleccionado) => {
     const padre = E.carpetaDestino(espacio, desde);
     if (padre && !espacio.expandidas.includes(padre)) alCambiar(E.alternar(espacio, padre, true));
-    setAccion({ tipo: "crear", padre, clase });
+    // El nombre propuesto ya es libre en esa carpeta: Enter lo acepta sin escribir nada.
+    const propuesto = E.nombreLibre(espacio, padre, clase === "archivo" ? "nuevo.hua" : "carpeta");
+    setAccion({ tipo: "crear", padre, clase, propuesto });
     setMenu(null);
   };
 
@@ -332,7 +336,8 @@ export default function Explorador({
     accion?.tipo === "crear" && accion.padre === padre ? (
       <CampoNombre
         key="nuevo"
-        inicial={accion.clase === "archivo" ? "nuevo.hua" : "carpeta"}
+        modo="crear"
+        inicial={accion.propuesto}
         tipo={accion.clase}
         sangria={12 + nivel * 14}
         alConfirmar={(nombre) => confirmarCrear(padre, accion.clase, nombre)}
@@ -352,6 +357,7 @@ export default function Explorador({
         filas.push(
           <CampoNombre
             key={nodo.id}
+            modo="renombrar"
             inicial={nodo.nombre}
             tipo={nodo.tipo}
             sangria={sangria}

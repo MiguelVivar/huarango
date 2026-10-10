@@ -154,7 +154,10 @@ export default function EditorCodigo({ valor, diagnosticos, alCambiar, alEjecuta
         editorRef.current = creado;
         monacoRef.current = monaco;
         decoraciones.current = creado.createDecorationsCollection();
-        if (enfocarRef.current) creado.focus();
+        // Al terminar de cargar no le quita el foco a otro campo (por ejemplo, el nombre de un archivo nuevo):
+        // al perderlo, ese campo se confirmaría solo.
+        const libre = !document.activeElement || document.activeElement === document.body;
+        if (enfocarRef.current && libre) creado.focus();
         document.fonts?.ready.then(() => {
           if (!destruido) monaco.editor.remeasureFonts();
         });
