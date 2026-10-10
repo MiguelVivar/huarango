@@ -111,6 +111,16 @@ export function normalizarNombre(nombre: string, tipo: Tipo): { nombre: string }
   return { nombre: limpio };
 }
 
+/**
+ * Qué hace Enter (o salir del campo) con el nombre escrito. Al crear, el nombre propuesto se acepta tal cual;
+ * al renombrar, dejarlo igual o vacío solo cierra el campo.
+ */
+export function confirmacionNombre(modo: "crear" | "renombrar", valor: string, inicial: string): "confirmar" | "cancelar" {
+  if (valor.trim() === "") return "cancelar";
+  if (modo === "renombrar" && valor === inicial) return "cancelar";
+  return "confirmar";
+}
+
 function chocaCon(e: Espacio, padre: string | null, nombre: string, excepto?: string) {
   return hijos(e, padre).find((n) => n.id !== excepto && ORDEN.compare(n.nombre, nombre) === 0);
 }

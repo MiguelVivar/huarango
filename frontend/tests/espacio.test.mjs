@@ -183,3 +183,12 @@ test("crearZip produce la estructura esperada", () => {
   assert.equal(v.getUint32(zip.length - 22, true), 0x06054b50);
   assert.equal(v.getUint16(zip.length - 22 + 10, true), 2);
 });
+
+test("Enter al crear acepta el nombre propuesto; al renombrar, dejarlo igual solo cierra", () => {
+  assert.equal(E.confirmacionNombre("crear", "nuevo.hua", "nuevo.hua"), "confirmar");
+  assert.equal(E.confirmacionNombre("crear", "suma", "nuevo.hua"), "confirmar");
+  assert.equal(E.confirmacionNombre("crear", "   ", "nuevo.hua"), "cancelar");
+  assert.equal(E.confirmacionNombre("renombrar", "suma.hua", "suma.hua"), "cancelar");
+  assert.equal(E.confirmacionNombre("renombrar", "resta.hua", "suma.hua"), "confirmar");
+  assert.equal(E.confirmacionNombre("renombrar", "", "suma.hua"), "cancelar");
+});

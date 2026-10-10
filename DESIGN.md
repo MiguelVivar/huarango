@@ -226,7 +226,7 @@ Paleta completa de cartel: dos neutros (tinta y papel) y cinco tintas flúor con
 | Ruta | Página | Tinta de sección | Modo |
 |---|---|---|---|
 | `/` | Cartelera: landing | Fucsia | Persuadir |
-| `/editor` | Editor solo, a pantalla completa | Verde | Operar |
+| `/editor` | IDE a pantalla completa, con la anatomía de VS Code | Verde | Operar |
 | `/ejemplos` | Panel para elegir ejemplos | Naranja | Operar |
 | `/aprende` | Recorrido de 4 pasos con editor | Amarillo | Operar/Leer |
 | `/docs` | Documentación: lenguaje y compilador por dentro | Celeste | Leer |
@@ -296,13 +296,29 @@ Rectángulos rectos (0px), como el papel del afiche y las bandas. Solo los campo
 - **Móvil:** el logotipo y la acción se quedan en la primera fila; los enlaces pasan a una segunda fila visible. En Docs, el índice se pliega bajo un control «Índice de documentación». En Ejemplos, seleccionar un afiche mueve la vista a su resultado.
 
 ### Panel de resultados (Signature)
-Pestañas Salida, Variables, Registros y Tokens en Etiqueta. La pestaña activa es un bloque Papel con texto Tinta.
+En Aprende: pestañas Salida, Variables, Registros y Tokens en Etiqueta (en el IDE viven en el panel inferior). La pestaña activa es un bloque Papel con texto Tinta.
 - **Salida:** texto Mono grande sobre Tinta.
 - **Diagnósticos:** franja superior con la tinta de la fase, chip de fase, "línea N, columna M", el mensaje en Cuerpo y la explicación de la fase en Humo Claro. Siempre llevan texto, nunca solo color.
 - **Tokens:** filas Mono; el tipo de token se colorea según su familia (palabra clave, función, número, cadena, operador).
 
+### IDE del editor (Signature)
+`/editor` es un IDE con la anatomía de VS Code, para que quien ya lo usa encuentre cada cosa donde la espera. No lleva la cabecera del sitio: el logotipo «H» de la barra de título vuelve al inicio.
+- **Barra de título** (35px, Tinta): logotipo, menús Archivo, Editar, Selección, Ver, Ir, Ejecutar y Ayuda (un botón ≡ por debajo de 1024px), el buscador central que abre la paleta y tres botones para mostrar la barra lateral, el panel y las vistas del compilador.
+- **Barra de actividad** (48px): Explorador, Buscar y Ejemplos arriba; Aprende y Docs abajo. La vista activa lleva una franja verde de 2px a la izquierda.
+- **Barra lateral** (260px por defecto): explorador con guías de sangría, búsqueda en todos los archivos y lista de ejemplos.
+- **Grupo de editores**: pestañas con la franja verde de 1px arriba en la activa, el nombre en fucsia y el conteo si el archivo tiene errores, migas de pan, minimapa y el botón Ejecutar verde a la derecha de las pestañas.
+- **Panel inferior** (260px): Problemas, Terminal, Tokens, Símbolos, Variables, Registros y Traza LALR, en Etiqueta de 12px, con la pestaña activa subrayada. Al ejecutar, el panel se abre en la terminal.
+- **Vistas del compilador** (barra lateral secundaria, 420px): Árbol, Flujo y Derivación. Se abre sola en la primera visita desde 1440px.
+- **Barra de estado** (22px): es la cinta verde de la sección Editor, con texto Tinta (Regla de la Tinta Negra). Muestra los problemas, el último resultado, Ln/Col, «Espacios: 4», UTF-8, LF y el lenguaje. Se vuelve fucsia si el navegador no puede guardar.
+- **Paleta de comandos**: Ctrl+P busca archivos, «>» (Ctrl+Mayús+P o F1) comandos y «:» (Ctrl+G) líneas. Los comandos son los mismos que los de los menús. Las letras que coinciden se marcan en amarillo.
+- **Atajos**: Ctrl+B, Ctrl+J, Ctrl+Alt+B, Ctrl+`, Ctrl+Mayús+E/F/M, Ctrl+Alt+N y Ctrl+Enter. Los de edición (Ctrl+F, Ctrl+H, Ctrl+/, Alt+↑↓, F8) son los de Monaco.
+- **Capas flotantes** (menús, menú contextual, paleta): Tinta 2 con borde de 1px Humo, sin sombra.
+- **Móvil**: la barra lateral y las vistas del compilador se superponen al editor y la barra lateral se cierra al abrir un archivo. El panel ocupa el 38% del alto y la barra de estado conserva solo los problemas, el estado y Ln/Col.
+
+En el IDE, los bordes entre zonas son de 1px Tinta 3, como en VS Code. La regla de 2px sigue rigiendo en Aprende y Ejemplos.
+
 ### Divisores de paneles
-Línea de 2px en Tinta 3 entre paneles del taller (Editor, Ejemplos, Aprende). Al pasar el cursor o enfocarla con teclado se ensancha a 4px en Amarillo Cartel. Se arrastra, se mueve con flechas (Mayús para pasos grandes) y doble clic restaura. Los tamaños se guardan por página en este navegador. Por debajo de 1024px los paneles se apilan.
+En el IDE, los divisores son de 1px y se ensanchan a 4px en Amarillo Cartel. El panel, la barra lateral y las vistas del compilador recuerdan su tamaño. En el resto del taller (Ejemplos, Aprende), la línea es de 2px en Tinta 3. Al pasar el cursor o enfocarla con teclado se ensancha a 4px en Amarillo Cartel. Se arrastra, se mueve con flechas (Mayús para pasos grandes) y doble clic restaura. Los tamaños se guardan por página en este navegador. Por debajo de 1024px los paneles se apilan.
 
 ### Árbol y Flujo
 Pestañas del editor que dibujan el AST real en SVG. Nodos: fucsia programa, naranja control, verde sentencias, celeste operadores, tinta las hojas. Diagrama de flujo: terminales fucsia redondeadas, procesos tinta, salidas verdes inclinadas, decisiones en rombo naranja con «sí» verde y «no» fucsia. Clic en un nodo o figura señala su línea en el editor. Zoom con botones o Ctrl+rueda.

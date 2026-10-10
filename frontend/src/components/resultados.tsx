@@ -141,7 +141,7 @@ export default function Resultados({ respuesta, errorConexion, ejecutando, mensa
   );
 }
 
-function Vacio({ children }: { children: React.ReactNode }) {
+export function Vacio({ children }: { children: React.ReactNode }) {
   return <p className="max-w-sm text-cuerpo-sm text-humo-claro">{children}</p>;
 }
 
@@ -175,7 +175,7 @@ export function Diagnostico({
   );
 }
 
-function Variables({ respuesta }: { respuesta: Respuesta | null }) {
+export function Variables({ respuesta }: { respuesta: Respuesta | null }) {
   const variables = Object.entries(respuesta?.variables ?? {});
   if (variables.length === 0) {
     return <Vacio>Cuando tu programa guarde valores en variables, verás aquí cómo quedaron al terminar.</Vacio>;
@@ -193,7 +193,7 @@ function Variables({ respuesta }: { respuesta: Respuesta | null }) {
   );
 }
 
-function Registros({ respuesta }: { respuesta: Respuesta | null }) {
+export function Registros({ respuesta }: { respuesta: Respuesta | null }) {
   if (!respuesta || respuesta.registros.length === 0) {
     return (
       <Vacio>
@@ -227,7 +227,7 @@ function Registros({ respuesta }: { respuesta: Respuesta | null }) {
   );
 }
 
-function Tokens({ respuesta }: { respuesta: Respuesta | null }) {
+export function Tokens({ respuesta }: { respuesta: Respuesta | null }) {
   if (!respuesta || respuesta.tokens.length === 0) {
     return <Vacio>Ejecuta el programa para ver cómo el analizador léxico lo corta en tokens.</Vacio>;
   }
@@ -260,7 +260,7 @@ function Tokens({ respuesta }: { respuesta: Respuesta | null }) {
   );
 }
 
-function Simbolos({ respuesta, alSaltar }: { respuesta: Respuesta | null; alSaltar?: (linea: number) => void }) {
+export function Simbolos({ respuesta, alSaltar }: { respuesta: Respuesta | null; alSaltar?: (linea: number) => void }) {
   if (!respuesta || respuesta.simbolos.length === 0) {
     return (
       <Vacio>
@@ -353,7 +353,7 @@ function Entrada({ tipos }: { tipos: (string | null)[] }) {
   );
 }
 
-function Traza({ respuesta }: { respuesta: Respuesta | null }) {
+export function Traza({ respuesta }: { respuesta: Respuesta | null }) {
   if (!respuesta) {
     return (
       <Vacio>

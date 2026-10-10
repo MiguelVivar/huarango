@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 
+import { IconoCarpeta, IconoChevron, IconoContraer, IconoDescargarZip, IconoHua, IconoImportar, IconoNuevaCarpeta, IconoNuevoArchivo } from "@/components/ide/iconos";
 import * as E from "@/lib/espacio";
 
 type Accion =
-  | { tipo: "crear"; padre: string | null; clase: E.Tipo }
+  | { tipo: "crear"; padre: string | null; clase: E.Tipo; propuesto: string }
   | { tipo: "renombrar"; id: string };
 
 type Props = {
@@ -17,26 +18,19 @@ type Props = {
   alSoltarExterno: (datos: DataTransfer, destino: string | null) => void;
   alExportarArchivo: (id: string) => void;
   alExportarProyecto: () => void;
+  /** El menú Archivo y la paleta de comandos piden desde fuera crear un archivo o una carpeta. */
+  ref?: React.Ref<ControlExplorador>;
 };
+
+export type ControlExplorador = { crear: (clase: E.Tipo) => void };
 
 const TIPO_ARRASTRE = "application/x-huarango-nodo";
 
 function Icono({ tipo, abierta }: { tipo: E.Tipo; abierta?: boolean }) {
-  if (tipo === "carpeta") {
-    return (
-      <svg aria-hidden viewBox="0 0 16 16" className="size-4 shrink-0 text-amarillo">
-        {abierta ? (
-          <path fill="currentColor" d="M1 3h5l1.5 1.5H15v2H3.2L1.6 13H1zm2.6 4.5H16L14 14H1.8z" />
-        ) : (
-          <path fill="currentColor" d="M1 3h5l1.5 1.5H15V13H1z" />
-        )}
-      </svg>
-    );
-  }
-  return (
-    <svg aria-hidden viewBox="0 0 16 16" className="size-4 shrink-0 text-verde">
-      <path fill="currentColor" d="M3 1h7l3 3v11H3zm6.5 1v2.5H12M5 8h6v1H5zm0 2.5h6v1H5z" fillRule="evenodd" />
-    </svg>
+  return tipo === "carpeta" ? (
+    <IconoCarpeta abierta={abierta} className="size-4 shrink-0 text-amarillo" />
+  ) : (
+    <IconoHua className="size-4 shrink-0 text-verde" />
   );
 }
 
@@ -46,23 +40,37 @@ function BotonBarra({ titulo, onClick, children }: { titulo: string; onClick: ()
       type="button"
       title={titulo}
       aria-label={titulo}
-      onClick={onClick}
-      className="grid size-7 place-items-center text-humo-claro transition-colors hover:bg-tinta-3 hover:text-papel focus-visible:bg-tinta-3 focus-visible:text-papel"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      className="grid size-[1.375rem] place-items-center text-humo-claro outline-offset-[-2px] hover:bg-tinta-3 hover:text-papel [&>svg]:size-4"
     >
-      <svg aria-hidden viewBox="0 0 16 16" className="size-4">
-        {children}
-      </svg>
+      {children}
     </button>
   );
 }
 
+/** Guías verticales de sangría, como las de VS Code, una por nivel. */
+function Guias({ nivel }: { nivel: number }) {
+  return (
+    <>
+      {Array.from({ length: nivel }, (_, k) => (
+        <span key={k} aria-hidden className="absolute inset-y-0 w-px bg-tinta-3" style={{ left: 12 + k * 14 }} />
+      ))}
+    </>
+  );
+}
+
 function CampoNombre({
+  modo,
   inicial,
   tipo,
   sangria,
   alConfirmar,
   alCancelar,
 }: {
+  modo: "crear" | "renombrar";
   inicial: string;
   tipo: E.Tipo;
   sangria: number;
@@ -85,7 +93,7 @@ function CampoNombre({
 
   const confirmar = () => {
     if (hecho.current) return;
-    if (valor.trim() === "" || valor === inicial) {
+    if (E.confirmacionNombre(modo, valor, inicial) === "cancelar") {
       hecho.current = true;
       alCancelar();
       return;
@@ -96,8 +104,9 @@ function CampoNombre({
   };
 
   return (
-    <div className="py-0.5 pr-2" style={{ paddingLeft: sangria }}>
+    <div className="py-px pr-2" style={{ paddingLeft: sangria }}>
       <div className="flex items-center gap-1.5">
+        <span aria-hidden className="w-3 shrink-0" />
         <Icono tipo={tipo} />
         <input
           ref={campo}
@@ -126,13 +135,13 @@ function CampoNombre({
               alCancelar();
             } else confirmar();
           }}
-          className={`min-w-0 flex-1 border bg-tinta px-1.5 py-0.5 font-codigo text-[0.8125rem] text-papel outline-none ${
+          className={`h-5 min-w-0 flex-1 border bg-tinta px-1 font-codigo text-[0.8125rem] text-papel outline-none ${
             error ? "border-fucsia" : "border-celeste"
           }`}
         />
       </div>
       {error && (
-        <p role="alert" className="mt-1 bg-fucsia px-2 py-1 text-[0.75rem] leading-snug text-tinta">
+        <p role="alert" className="ml-[2.125rem] mt-px border border-fucsia bg-tinta px-2 py-1 text-[0.75rem] leading-snug text-papel">
           {error}
         </p>
       )}
@@ -151,6 +160,7 @@ export default function Explorador({
   alSoltarExterno,
   alExportarArchivo,
   alExportarProyecto,
+  ref,
 }: Props) {
   const [seleccionado, setSeleccionado] = useState<string | null>(espacio.activo);
   const [activoPrevio, setActivoPrevio] = useState(espacio.activo);
@@ -163,6 +173,7 @@ export default function Explorador({
   const [menu, setMenu] = useState<Menu | null>(null);
   const [confirmar, setConfirmar] = useState<string | null>(null);
   const [destinoArrastre, setDestinoArrastre] = useState<string | "raiz" | null>(null);
+  const [plegado, setPlegado] = useState(false);
   const arbol = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -199,9 +210,18 @@ export default function Explorador({
   const empezarCrear = (clase: E.Tipo, desde: string | null = seleccionado) => {
     const padre = E.carpetaDestino(espacio, desde);
     if (padre && !espacio.expandidas.includes(padre)) alCambiar(E.alternar(espacio, padre, true));
-    setAccion({ tipo: "crear", padre, clase });
+    // El nombre propuesto ya es libre en esa carpeta: Enter lo acepta sin escribir nada.
+    const propuesto = E.nombreLibre(espacio, padre, clase === "archivo" ? "nuevo.hua" : "carpeta");
+    setAccion({ tipo: "crear", padre, clase, propuesto });
     setMenu(null);
   };
+
+  useImperativeHandle(ref, () => ({
+    crear: (clase) => {
+      setPlegado(false);
+      empezarCrear(clase);
+    },
+  }));
 
   const confirmarCrear = (padre: string | null, clase: E.Tipo, nombre: string) => {
     const r = E.crear(espacio, padre, clase, nombre, clase === "archivo" ? "INICIO\n\nFIN\n" : "");
@@ -332,9 +352,10 @@ export default function Explorador({
     accion?.tipo === "crear" && accion.padre === padre ? (
       <CampoNombre
         key="nuevo"
-        inicial={accion.clase === "archivo" ? "nuevo.hua" : "carpeta"}
+        modo="crear"
+        inicial={accion.propuesto}
         tipo={accion.clase}
-        sangria={12 + nivel * 14}
+        sangria={6 + nivel * 14}
         alConfirmar={(nombre) => confirmarCrear(padre, accion.clase, nombre)}
         alCancelar={() => setAccion(null)}
       />
@@ -347,11 +368,12 @@ export default function Explorador({
     filas.push(filaNueva(padre, nivel));
     for (const nodo of lista) {
       const abierta = nodo.tipo === "carpeta" && espacio.expandidas.includes(nodo.id);
-      const sangria = 12 + nivel * 14;
+      const sangria = 6 + nivel * 14;
       if (accion?.tipo === "renombrar" && accion.id === nodo.id) {
         filas.push(
           <CampoNombre
             key={nodo.id}
+            modo="renombrar"
             inicial={nodo.nombre}
             tipo={nodo.tipo}
             sangria={sangria}
@@ -386,22 +408,23 @@ export default function Explorador({
             onClick={() => activar(nodo)}
             onContextMenu={(e) => abrirMenu(e, nodo.id)}
             title={E.ruta(espacio, nodo.id)}
-            className={`group flex cursor-pointer select-none items-center gap-1.5 py-1 pr-2 text-[0.875rem] ${
+            className={`group relative flex h-[1.375rem] cursor-pointer select-none items-center gap-1.5 pr-1 text-[0.8125rem] ${
               esDestino
                 ? "bg-celeste/25 outline outline-1 -outline-offset-1 outline-celeste"
                 : esSeleccionado
                   ? "bg-tinta-3 text-papel"
-                  : "text-humo-claro hover:bg-tinta-3/60 hover:text-papel"
-            } ${esActivo ? "font-bold text-papel" : ""}`}
+                  : "text-papel/85 hover:bg-tinta-3/50 hover:text-papel"
+            }`}
             style={{ paddingLeft: sangria }}
           >
-            <span aria-hidden className="w-3 shrink-0 text-center text-[0.625rem] text-humo-claro">
-              {nodo.tipo === "carpeta" ? (abierta ? "▾" : "▸") : ""}
+            <Guias nivel={nivel} />
+            <span aria-hidden className="grid w-3 shrink-0 place-items-center text-humo-claro">
+              {nodo.tipo === "carpeta" && <IconoChevron abierto={abierta} className="size-3" />}
             </span>
             <Icono tipo={nodo.tipo} abierta={abierta} />
-            <span className="min-w-0 flex-1 truncate">{nodo.nombre}</span>
+            <span className={`min-w-0 flex-1 truncate ${esActivo ? "font-bold text-papel" : ""}`}>{nodo.nombre}</span>
             {nodo.tipo === "carpeta" && !abierta && (
-              <span className="font-codigo text-[0.75rem] text-humo-claro">{E.contarArchivos(espacio, nodo.id)}</span>
+              <span className="font-codigo text-[0.6875rem] text-humo-claro">{E.contarArchivos(espacio, nodo.id)}</span>
             )}
             {/* En pantallas táctiles no hay clic derecho: este botón abre el mismo menú. */}
             <button
@@ -414,7 +437,7 @@ export default function Explorador({
                 setSeleccionado(nodo.id);
                 setMenu({ x: r.left, y: r.bottom, id: nodo.id });
               }}
-              className={`-my-1 grid size-6 shrink-0 place-items-center text-humo-claro hover:bg-tinta-2 hover:text-papel ${
+              className={`grid size-5 shrink-0 place-items-center text-humo-claro hover:bg-tinta-2 hover:text-papel ${
                 esSeleccionado ? "" : "opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100"
               }`}
             >
@@ -462,24 +485,35 @@ export default function Explorador({
     : [];
 
   return (
-    <section aria-label="Explorador de archivos" className="flex h-full min-h-0 flex-col bg-tinta">
-      <div className="flex shrink-0 items-center gap-0.5 border-b-2 border-tinta-3 py-1 pl-3 pr-1">
-        <h2 className="etiqueta mr-auto min-w-0 truncate pr-2 text-[0.8125rem] text-humo-claro">Explorador</h2>
-        <BotonBarra titulo="Nuevo archivo" onClick={() => empezarCrear("archivo")}>
-          <path fill="currentColor" d="M3 1h6l3 3v4h-1.5V5H8V2.5H4.5v11H8V15H3zm9 8h1.5v2.5H16V13h-2.5v2.5H12V13H9.5v-1.5H12z" />
-        </BotonBarra>
-        <BotonBarra titulo="Nueva carpeta" onClick={() => empezarCrear("carpeta")}>
-          <path fill="currentColor" d="M1 3h5l1.5 1.5H15V8h-1.5V6H1.5v6.5H8V14H1zm11 6h1.5v2.5H16V13h-2.5v2.5H12V13H9.5v-1.5H12z" />
-        </BotonBarra>
-        <BotonBarra titulo="Importar archivos .hua" onClick={alImportarArchivos}>
-          <path fill="currentColor" d="M7.25 1h1.5v7.2l2.5-2.5 1.06 1.06L8 11.07 3.69 6.76 4.75 5.7l2.5 2.5zM2 12.5h12V15H2z" />
-        </BotonBarra>
-        <BotonBarra titulo="Descargar proyecto .zip" onClick={alExportarProyecto}>
-          <path fill="currentColor" d="M2 2h12v2.5H2zm5.25 3.5h1.5v6.2l2.5-2.5 1.06 1.06L8 14.57l-4.31-4.31 1.06-1.06 2.5 2.5z" />
-        </BotonBarra>
-        <BotonBarra titulo="Contraer todo" onClick={() => alCambiar({ ...espacio, expandidas: [] })}>
-          <path fill="currentColor" d="M2 2h12v1.5H2zm0 10.5h12V14H2zM8 4.5l3.5 3.5-1.06 1.06L8 6.62 5.56 9.06 4.5 8z" />
-        </BotonBarra>
+    <section aria-label="Explorador de archivos" className="group/seccion flex h-full min-h-0 flex-col">
+      {/* Cabecera de sección como la de VS Code: se pliega y muestra sus acciones al pasar el cursor. */}
+      <div className="flex h-[1.375rem] shrink-0 items-center pr-1">
+        <button
+          type="button"
+          aria-expanded={!plegado}
+          onClick={() => setPlegado((p) => !p)}
+          className="flex h-full min-w-0 flex-1 items-center gap-0.5 pl-0.5 text-left outline-offset-[-2px]"
+        >
+          <IconoChevron abierto={!plegado} className="size-4 shrink-0 text-papel" />
+          <span className="etiqueta truncate text-[0.75rem] text-papel">Proyecto</span>
+        </button>
+        <div className="flex gap-px opacity-0 transition-opacity duration-100 focus-within:opacity-100 group-hover/seccion:opacity-100 pointer-coarse:opacity-100">
+          <BotonBarra titulo="Nuevo archivo" onClick={() => empezarCrear("archivo")}>
+            <IconoNuevoArchivo />
+          </BotonBarra>
+          <BotonBarra titulo="Nueva carpeta" onClick={() => empezarCrear("carpeta")}>
+            <IconoNuevaCarpeta />
+          </BotonBarra>
+          <BotonBarra titulo="Importar archivos .hua" onClick={alImportarArchivos}>
+            <IconoImportar />
+          </BotonBarra>
+          <BotonBarra titulo="Descargar proyecto .zip" onClick={alExportarProyecto}>
+            <IconoDescargarZip />
+          </BotonBarra>
+          <BotonBarra titulo="Contraer carpetas" onClick={() => alCambiar({ ...espacio, expandidas: [] })}>
+            <IconoContraer />
+          </BotonBarra>
+        </div>
       </div>
 
       <div
@@ -498,31 +532,39 @@ export default function Explorador({
         onClick={(e) => {
           if (e.target === e.currentTarget) setSeleccionado(null);
         }}
-        className={`min-h-0 flex-1 overflow-y-auto py-1 outline-none focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-celeste ${
+        hidden={plegado}
+        className={`min-h-0 flex-1 overflow-y-auto pb-2 outline-none focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-celeste ${
           destinoArrastre === "raiz" ? "bg-celeste/10" : ""
         }`}
       >
         {renderNivel(null, 0)}
         {Object.keys(espacio.nodos).length === 0 && !accion && (
-          <div className="px-4 py-6 text-cuerpo-sm text-humo-claro">
-            <p>No hay archivos.</p>
-            <button type="button" onClick={() => empezarCrear("archivo")} className="mt-2 text-celeste underline underline-offset-4">
-              Crear un archivo .hua
+          <div className="px-5 py-3 text-[0.8125rem] leading-relaxed text-humo-claro">
+            <p>El proyecto está vacío.</p>
+            <button
+              type="button"
+              onClick={() => empezarCrear("archivo")}
+              className="mt-3 w-full bg-celeste px-3 py-1.5 text-[0.8125rem] font-bold text-tinta hover:bg-papel"
+            >
+              Nuevo archivo .hua
+            </button>
+            <button
+              type="button"
+              onClick={alImportarArchivos}
+              className="mt-2 w-full border border-tinta-3 px-3 py-1.5 text-[0.8125rem] text-papel hover:border-humo-claro"
+            >
+              Importar archivos
             </button>
           </div>
         )}
       </div>
-      <p className="shrink-0 border-t-2 border-tinta-3 px-3 py-1.5 font-codigo text-[0.75rem] text-humo-claro">
-        {Object.values(espacio.nodos).filter((n) => n.tipo === "archivo").length} archivos ·{" "}
-        {Object.values(espacio.nodos).filter((n) => n.tipo === "carpeta").length} carpetas
-      </p>
 
       {menu && (
         <div
           ref={menuRef}
           role="menu"
           aria-label="Acciones del explorador"
-          className="fixed z-50 min-w-52 border-2 border-tinta-3 bg-tinta-2 py-1"
+          className="fixed z-50 min-w-56 border border-humo bg-tinta-2 py-1"
           style={{ left: Math.min(menu.x, window.innerWidth - 220), top: Math.min(menu.y, window.innerHeight - 280) }}
           onKeyDown={(e) => {
             const botones = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? []);
@@ -541,7 +583,7 @@ export default function Explorador({
                 type="button"
                 role="menuitem"
                 onClick={hacer}
-                className={`flex w-full items-center justify-between gap-6 px-3 py-1.5 text-left text-[0.875rem] outline-none hover:bg-tinta-3 focus-visible:bg-tinta-3 ${
+                className={`mx-1 flex w-[calc(100%-0.5rem)] items-center justify-between gap-6 px-2.5 py-[0.3rem] text-left text-[0.8125rem] outline-none hover:bg-tinta-3 focus-visible:bg-tinta-3 ${
                   peligro ? "text-fucsia" : "text-papel"
                 }`}
               >
