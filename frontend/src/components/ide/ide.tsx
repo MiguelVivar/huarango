@@ -20,6 +20,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 
 import type { ControlEditor, Cursor, Salto } from "@/components/editor-codigo";
 import Explorador, { type ControlExplorador } from "@/components/explorador";
+import Consola, { useConsola } from "@/components/ide/consola";
+import { resumir } from "@/components/terminal";
 import Busqueda from "@/components/ide/busqueda";
 import Divisor from "@/components/ide/divisor";
 import {
@@ -47,6 +49,8 @@ import { desdeArrastre, desdeSelector, exportar, exportarZip, leerEntrantes, nom
 import { EJEMPLOS, PROGRAMA_INICIAL, buscarEjemplo } from "@/lib/contenido";
 import { borrarLocal, guardarLocal, leerLocal, useEjecucion } from "@/lib/ejecucion";
 import * as E from "@/lib/espacio";
+import { GRAMATICA } from "@/lib/gramatica";
+import * as S from "@/lib/shell";
 import { FONDO } from "@/lib/tintas";
 
 const EditorCodigo = dynamic(() => import("@/components/editor-codigo"), { ssr: false });
@@ -185,6 +189,7 @@ export default function Ide() {
   const [panelMaximo, setPanelMaximo] = useState(false);
   const [cursor] = useState(() => crearAlmacen<Cursor | null>(null));
   const { respuesta, errorConexion, ejecutando, correr, limpiar } = useEjecucion({ traza: true });
+  const ejecutadoRef = useRef<{ id: string; respuesta: typeof respuesta } | null>(null);
   const selectorArchivos = useRef<HTMLInputElement>(null);
   const selectorCarpeta = useRef<HTMLInputElement>(null);
   const espacioRef = useRef(espacio);
@@ -192,6 +197,14 @@ export default function Ide() {
   const explorador = useRef<ControlExplorador>(null);
   const crearPendiente = useRef<E.Tipo | null>(null);
   const [pedidos, setPedidos] = useState(0);
+  const consola = useConsola();
+  const [focoConsola, setFocoConsola] = useState(0);
+  // Si se borró la carpeta en la que estaba la terminal, vuelve a ~.
+  const carpetaShell = consola.carpeta && espacio.nodos[consola.carpeta]?.tipo === "carpeta" ? consola.carpeta : null;
+  const carpetaRef = useRef(carpetaShell);
+  useEffect(() => {
+    carpetaRef.current = carpetaShell;
+  });
 
   const activo = espacio.activo ? espacio.nodos[espacio.activo] : undefined;
   const cambiarDiseno = useCallback((cambio: Partial<Diseno>) => setDiseno((d) => ({ ...d, ...cambio })), []);
@@ -199,6 +212,10 @@ export default function Ide() {
   useEffect(() => {
     guardarLocal(CLAVE_DISENO, JSON.stringify(diseno));
   }, [diseno]);
+
+  useEffect(() => {
+    ejecutadoRef.current = ejecutado ? { id: ejecutado, respuesta } : null;
+  }, [ejecutado, respuesta]);
 
   // Se guarda poco después del último cambio (no en cada tecla) y siempre al salir de la página.
   useEffect(() => {
@@ -261,17 +278,46 @@ export default function Ide() {
     if (activo.id === ejecutado) limpiar();
   };
 
+  /**
+   * Toda ejecución (botón, Ctrl+Enter o el comando huarango) queda en la terminal como un comando más,
+   * con su salida, para que el historial cuente lo que pasó.
+   */
+  const ejecutarArchivo = useCallback(
+    async (id: string, comando?: string) => {
+      const e = espacioRef.current;
+      const nodo = e.nodos[id];
+      if (!nodo || nodo.tipo !== "archivo") return;
+      setEjecutado(id);
+      // Como al correr un programa en VS Code: el panel aparece con la terminal.
+      setDiseno((d) => (d.panel && d.pestanaPanel === "terminal" ? d : { ...d, panel: true, pestanaPanel: "terminal" }));
+      const carpeta = carpetaRef.current;
+      const bloque = consola.agregar({
+        prompt: S.rutaPrompt(e, carpeta),
+        comando: comando ?? `huarango ${S.rutaDesde(e, carpeta, id)}`,
+        cuerpo: { tipo: "ejecucion", archivo: id, estado: "corriendo" },
+      });
+      let fallo: string | null = null;
+      const r = await correr(nodo.codigo, (mensaje) => (fallo = mensaje));
+      consola.actualizar(
+        bloque,
+        r
+          ? { tipo: "ejecucion", archivo: id, estado: "listo", resumen: resumir(r) }
+          : fallo
+            ? { tipo: "ejecucion", archivo: id, estado: "conexion", mensaje: fallo }
+            : { tipo: "ejecucion", archivo: id, estado: "cancelado" },
+      );
+    },
+    [correr, consola],
+  );
+
   const ejecutarActual = useCallback(async () => {
-    const actual = espacioRef.current.activo ? espacioRef.current.nodos[espacioRef.current.activo] : undefined;
-    if (!actual) {
+    const id = espacioRef.current.activo;
+    if (!id) {
       avisar("Abre un archivo .hua para ejecutarlo.");
       return;
     }
-    setEjecutado(actual.id);
-    // Como al correr un programa en VS Code: el panel aparece con la terminal.
-    setDiseno((d) => (d.panel ? d : { ...d, panel: true, pestanaPanel: "terminal" }));
-    await correr(actual.codigo);
-  }, [correr, avisar]);
+    await ejecutarArchivo(id);
+  }, [ejecutarArchivo, avisar]);
 
   const irA = useCallback(
     (id: string, linea: number, columna?: number) => {
@@ -292,15 +338,16 @@ export default function Ide() {
   const abrirEjemplo = useCallback(
     (id: string) => {
       const ejemplo = buscarEjemplo(id);
-      if (!ejemplo) return;
+      if (!ejemplo) return null;
       const e = espacioRef.current;
       const r = E.crear(e, null, "archivo", E.nombreLibre(e, null, nombreDeArchivo(ejemplo.titulo)), ejemplo.codigo);
       if ("error" in r) {
         avisar(r.error);
-        return;
+        return null;
       }
       cambiarEspacio(E.abrir(r.espacio, r.id));
       avisar(`Ejemplo «${ejemplo.titulo}» abierto como ${r.espacio.nodos[r.id].nombre}.`);
+      return r.espacio.nodos[r.id].nombre;
     },
     [avisar, cambiarEspacio],
   );
@@ -358,7 +405,97 @@ export default function Ide() {
     [mostrarVista],
   );
 
-  const mostrarPanel = useCallback((pestana: PestanaPanel) => setDiseno((d) => ({ ...d, panel: true, pestanaPanel: pestana })), []);
+  const mostrarPanel = useCallback((pestana: PestanaPanel) => {
+    setDiseno((d) => ({ ...d, panel: true, pestanaPanel: pestana }));
+    if (pestana === "terminal") setFocoConsola((n) => n + 1);
+  }, []);
+
+  /* ---------- Terminal ---------- */
+
+  const fastfetch = useCallback(
+    async (bloque: number) => {
+      const inicio = performance.now();
+      let backend: S.DatosFetch["backend"] = { estado: "caido", ms: null };
+      try {
+        const r = await fetch("/api/salud", { cache: "no-store", signal: AbortSignal.timeout(3_000) });
+        if (r.ok) backend = { estado: "ok", ms: Math.round(performance.now() - inicio) };
+      } catch {}
+      let bytes = 0;
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const clave = localStorage.key(i);
+          if (clave?.startsWith("huarango:")) bytes += (clave.length + (localStorage.getItem(clave)?.length ?? 0)) * 2;
+        }
+      } catch {}
+      const { navegador, sistema } = S.describirNavegador(navigator.userAgent);
+      const e = espacioRef.current;
+      const ultimo = ejecutadoRef.current;
+      consola.actualizar(bloque, {
+        tipo: "fastfetch",
+        datos: {
+          proyecto: S.estadisticas(e),
+          gramatica: {
+            metodo: GRAMATICA.metodo,
+            producciones: GRAMATICA.producciones.length - 1,
+            estados: GRAMATICA.estados,
+            terminales: GRAMATICA.terminales.length,
+            noTerminales: GRAMATICA.no_terminales.length,
+            conflictos: GRAMATICA.conflictos.desplazamiento_reduccion + GRAMATICA.conflictos.reduccion_reduccion,
+            resueltos: GRAMATICA.conflictos_resueltos_por_precedencia,
+          },
+          backend,
+          navegador,
+          sistema,
+          pantalla: `${screen.width}×${screen.height} · ventana ${window.innerWidth}×${window.innerHeight}`,
+          sesion: S.duracion(performance.now()),
+          almacenamiento: `${(bytes / 1024).toFixed(1)} KB en localStorage`,
+          ultima: ultimo && ultimo.respuesta && e.nodos[ultimo.id] ? `${E.ruta(e, ultimo.id)} · ${ultimo.respuesta.exito ? "✓ bien" : "✗ con errores"} · ${ultimo.respuesta.duracion_ms} ms` : null,
+        },
+      });
+    },
+    [consola],
+  );
+
+  const enviarComando = (entrada: string) => {
+    const e = espacioRef.current;
+    const carpeta = carpetaRef.current;
+    const prompt = S.rutaPrompt(e, carpeta);
+    // Ctrl+C con texto a medio escribir: se descarta la línea, como en bash.
+    if (entrada.startsWith("\u0003")) {
+      consola.agregar({ prompt, comando: entrada, cuerpo: { tipo: "lineas", lineas: [] } });
+      return;
+    }
+    consola.recordar(entrada);
+    const r = S.interpretar(e, carpeta, entrada, { activo: e.activo, ejemplos: EJEMPLOS.map((x) => ({ id: x.id, titulo: x.titulo })) });
+    const efecto = r.efecto;
+    if (efecto?.tipo === "ejecutar") {
+      void ejecutarArchivo(efecto.id, entrada.trim());
+      return;
+    }
+    if (efecto?.tipo === "limpiar") {
+      consola.limpiar();
+      return;
+    }
+    if (efecto?.tipo === "fastfetch") {
+      void fastfetch(consola.agregar({ prompt, comando: entrada, cuerpo: { tipo: "fastfetch", datos: null } }));
+      return;
+    }
+    let lineas = r.lineas;
+    if (efecto?.tipo === "espacio") cambiarEspacio(efecto.espacio);
+    else if (efecto?.tipo === "cd") consola.setCarpeta(efecto.carpeta);
+    else if (efecto?.tipo === "abrir") cambiarEspacio(E.abrir(e, efecto.id));
+    else if (efecto?.tipo === "ejemplo") {
+      const nombre = abrirEjemplo(efecto.id);
+      if (nombre) lineas = [[{ texto: "Abierto como " }, { texto: nombre, tono: "archivo" }, { texto: " en la raíz del proyecto.", tono: "tenue" }]];
+    } else if (efecto?.tipo === "historial") {
+      const ancho = String(consola.historial.length + 1).length;
+      lineas = [...consola.historial, entrada.trim()].map((c, i) => [{ texto: `${String(i + 1).padStart(ancho)}  `, tono: "tenue" as const }, { texto: c }]);
+    } else if (efecto?.tipo === "salir") {
+      setPanelMaximo(false);
+      cambiarDiseno({ panel: false });
+    }
+    consola.agregar({ prompt, comando: entrada, cuerpo: { tipo: "lineas", lineas } });
+  };
   const mostrarCompilador = useCallback(
     (vista: VistaCompilador) => setDiseno((d) => ({ ...d, compilador: true, vistaCompilador: vista })),
     [],
@@ -621,7 +758,11 @@ export default function Ide() {
                   role="tab"
                   aria-selected={esActivo}
                   title={E.ruta(espacio, id)}
-                  onClick={() => cambiarEspacio(E.abrir(espacio, id))}
+                  onClick={() => {
+                    cambiarEspacio(E.abrir(espacio, id));
+                    // Clic en una pestaña: el foco va al editor (en el cuadro siguiente, cuando el botón ya lo tomó).
+                    requestAnimationFrame(() => editor.current?.enfocar());
+                  }}
                   className={`flex h-full items-center gap-1.5 pl-3 pr-1 text-[0.8125rem] outline-offset-[-3px] ${
                     conErrores ? "text-fucsia" : esActivo ? "text-papel" : "text-humo-claro"
                   }`}
@@ -875,15 +1016,35 @@ export default function Ide() {
             <div className={`flex min-h-0 flex-col border-t border-tinta-3 ${editorVisible ? "shrink-0" : "flex-1"}`} style={editorVisible ? { height: estrecho ? "38%" : diseno.altoPanel } : undefined}>
               <Panel
                 pestana={diseno.pestanaPanel}
-                alCambiarPestana={(p) => cambiarDiseno({ pestanaPanel: p })}
+                alCambiarPestana={(p) => {
+                  cambiarDiseno({ pestanaPanel: p });
+                  if (p === "terminal") setFocoConsola((n) => n + 1);
+                }}
+                terminal={
+                  <Consola
+                    bloques={consola.bloques}
+                    ruta={S.rutaPrompt(espacio, carpetaShell)}
+                    historial={consola.historial}
+                    ejecutando={ejecutando}
+                    foco={focoConsola}
+                    alEnviar={enviarComando}
+                    alCompletar={(texto) => S.completar(espacio, carpetaShell, texto)}
+                    alCancelar={limpiar}
+                    alLimpiar={consola.limpiar}
+                    alSaltar={irA}
+                  />
+                }
                 respuesta={respuesta}
                 errorConexion={errorConexion}
-                ejecutando={ejecutando}
                 archivo={rutaEjecutada}
                 alSaltar={saltar}
                 alLimpiar={() => {
-                  limpiar();
-                  setEjecutado(null);
+                  // En la terminal, la papelera limpia la terminal; en el resto, los resultados.
+                  if (diseno.pestanaPanel === "terminal") consola.limpiar();
+                  else {
+                    limpiar();
+                    setEjecutado(null);
+                  }
                 }}
                 maximizado={panelMaximo}
                 alMaximizar={() => setPanelMaximo((m) => !m)}

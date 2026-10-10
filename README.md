@@ -5,7 +5,7 @@ Proyecto Integrador del 1er parcial de Compiladores (UNSLG, Ing. Ventura). Huara
 | Ruta | Página |
 |---|---|
 | `/` | Cartelera: presentación y función en vivo del programa del integrador |
-| `/editor` | IDE estilo VS Code: explorador, pestañas, paleta de comandos (Ctrl+P), panel con terminal y problemas, vistas del compilador |
+| `/editor` | IDE estilo VS Code: explorador, pestañas, paleta de comandos (Ctrl+P), panel con terminal interactiva (hsh: `huarango`, `ls`, `cd`, `cat`, `fastfetch`…) y problemas, vistas del compilador |
 | `/ejemplos` | Panel para elegir un ejemplo, ver su código y su resultado |
 | `/aprende` | Recorrido de cuatro actos: Hola mundo, variables, SI/SINO, MIENTRAS |
 | `/docs` | Referencia del lenguaje y cómo funciona el compilador por dentro |

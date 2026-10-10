@@ -1,7 +1,6 @@
 "use client";
 
 import { Registros, Simbolos, Tokens, Traza, Variables } from "@/components/resultados";
-import Terminal from "@/components/terminal";
 import { IconoCerrar, IconoError, IconoLimpiar, IconoMaximizar, IconoOk } from "@/components/ide/iconos";
 import type { Diagnostico, Respuesta } from "@/lib/api";
 import { FASES, FONDO } from "@/lib/tintas";
@@ -23,7 +22,6 @@ type Props = {
   alCambiarPestana: (p: PestanaPanel) => void;
   respuesta: Respuesta | null;
   errorConexion: string | null;
-  ejecutando: boolean;
   /** Ruta del archivo ejecutado, o null si todavía no se ejecutó nada. */
   archivo: string | null;
   alSaltar: (linea: number, columna?: number) => void;
@@ -31,6 +29,8 @@ type Props = {
   maximizado: boolean;
   alMaximizar: () => void;
   alCerrar: () => void;
+  /** La terminal interactiva; vive en el IDE para que su historial sobreviva al cambiar de pestaña. */
+  terminal: React.ReactNode;
 };
 
 function Problemas({ diagnosticos, archivo, respuesta, alSaltar }: { diagnosticos: Diagnostico[]; archivo: string | null; respuesta: Respuesta | null; alSaltar: Props["alSaltar"] }) {
@@ -94,13 +94,13 @@ export default function Panel({
   alCambiarPestana,
   respuesta,
   errorConexion,
-  ejecutando,
   archivo,
   alSaltar,
   alLimpiar,
   maximizado,
   alMaximizar,
   alCerrar,
+  terminal,
 }: Props) {
   const diagnosticos = respuesta?.diagnosticos ?? [];
   const cantidad: Partial<Record<PestanaPanel, number>> = {
@@ -162,7 +162,7 @@ export default function Panel({
         </div>
         <div className="flex shrink-0 gap-px pl-2">
           {[
-            { titulo: "Limpiar resultados", hacer: alLimpiar, icono: <IconoLimpiar className="size-4" /> },
+            { titulo: pestana === "terminal" ? "Limpiar la terminal (Ctrl+L)" : "Limpiar resultados", hacer: alLimpiar, icono: <IconoLimpiar className="size-4" /> },
             { titulo: maximizado ? "Restaurar el tamaño del panel" : "Maximizar el panel", hacer: alMaximizar, icono: <IconoMaximizar maximizado={maximizado} className="size-4" /> },
             { titulo: "Ocultar el panel (Ctrl+J)", hacer: alCerrar, icono: <IconoCerrar className="size-4" /> },
           ].map((b) => (
@@ -193,9 +193,7 @@ export default function Panel({
           ) : (
             <Problemas diagnosticos={diagnosticos} archivo={archivo} respuesta={respuesta} alSaltar={alSaltar} />
           ))}
-        {pestana === "terminal" && (
-          <Terminal enPanel respuesta={respuesta} errorConexion={errorConexion} ejecutando={ejecutando} archivo={archivo ?? "programa.hua"} />
-        )}
+        {pestana === "terminal" && terminal}
         {pestana !== "terminal" && pestana !== "problemas" && <div aria-hidden className="h-2" />}
         {pestana === "tokens" && <Tokens respuesta={respuesta} />}
         {pestana === "simbolos" && <Simbolos respuesta={respuesta} alSaltar={alSaltar} />}

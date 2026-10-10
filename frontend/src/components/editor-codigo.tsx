@@ -244,7 +244,8 @@ export default function EditorCodigo({
     const vista = vistas.current.get(archivo);
     if (vista) instancia.restoreViewState(vista);
     decoraciones.current = instancia.createDecorationsCollection();
-    instancia.focus();
+    // Como en VS Code: abrir desde el explorador o la terminal deja el foco ahí (F2 sigue renombrando el archivo).
+    if (!document.activeElement?.closest("[data-conservar-foco]")) instancia.focus();
   }, [archivo, listo, valor]);
 
   useEffect(() => {
