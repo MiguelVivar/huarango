@@ -423,7 +423,7 @@ export default function Explorador({
             </span>
             <Icono tipo={nodo.tipo} abierta={abierta} />
             <span className={`min-w-0 flex-1 truncate ${esActivo ? "font-bold text-papel" : ""}`}>{nodo.nombre}</span>
-            {nodo.tipo === "carpeta" && !abierta && (
+            {nodo.tipo === "carpeta" && !abierta && E.contarArchivos(espacio, nodo.id) > 0 && (
               <span className="font-codigo text-[0.6875rem] text-humo-claro">{E.contarArchivos(espacio, nodo.id)}</span>
             )}
             {/* En pantallas táctiles no hay clic derecho: este botón abre el mismo menú. */}
@@ -485,7 +485,7 @@ export default function Explorador({
     : [];
 
   return (
-    <section aria-label="Explorador de archivos" className="group/seccion flex h-full min-h-0 flex-col">
+    <section aria-label="Explorador de archivos" data-conservar-foco className="group/seccion flex h-full min-h-0 flex-col">
       {/* Cabecera de sección como la de VS Code: se pliega y muestra sus acciones al pasar el cursor. */}
       <div className="flex h-[1.375rem] shrink-0 items-center pr-1">
         <button

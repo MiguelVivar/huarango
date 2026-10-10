@@ -16,7 +16,8 @@ export function useEjecucion({ traza = false }: Opciones = {}) {
     abortador.current?.abort();
   }, []);
 
-  const correr = useCallback(async (codigo: string) => {
+  /** `alFallar` recibe el mensaje si no se pudo hablar con el compilador (no se llama si se canceló). */
+  const correr = useCallback(async (codigo: string, alFallar?: (mensaje: string) => void) => {
     abortador.current?.abort();
     const id = ++actual.current;
     const control = new AbortController();
@@ -31,7 +32,9 @@ export function useEjecucion({ traza = false }: Opciones = {}) {
       return resultado;
     } catch {
       if (id !== actual.current || control.signal.aborted) return null;
-      setErrorConexion("No pude conectar con el compilador. Revisa que el backend esté encendido y vuelve a intentar.");
+      const mensaje = "No pude conectar con el compilador. Revisa que el backend esté encendido y vuelve a intentar.";
+      setErrorConexion(mensaje);
+      alFallar?.(mensaje);
       return null;
     } finally {
       if (id === actual.current) {
