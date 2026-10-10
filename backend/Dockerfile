@@ -12,7 +12,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-COPY compilador ./compilador
+COPY huarango ./huarango
 COPY main.py ./
 
 RUN useradd --system --uid 10001 compilador

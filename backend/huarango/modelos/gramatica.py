@@ -4,8 +4,8 @@ La documentación del frontend se genera desde aquí (`exportar_gramatica.py`), 
 """
 import re
 
-from compilador import lexer as modulo_lexer
-from compilador import parser as modulo_parser
+from huarango.modelos import lexer as modulo_lexer
+from huarango.modelos import parser as modulo_parser
 
 CONFLICTO_SIN_RESOLVER = re.compile(r'^(\d+) (shift/reduce|reduce/reduce) conflicts?$')
 

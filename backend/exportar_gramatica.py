@@ -6,7 +6,7 @@ Un test comprueba que el archivo exportado coincide con los analizadores actuale
 import json
 from pathlib import Path
 
-from compilador.gramatica import describir
+from huarango.modelos.gramatica import describir
 
 DESTINO = Path(__file__).resolve().parent.parent / 'frontend' / 'src' / 'lib' / 'gramatica.json'
 

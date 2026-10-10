@@ -2,7 +2,7 @@ import re
 
 import ply.lex as lex
 
-from compilador.errores import LEXICO, Diagnostico, calcular_columna
+from huarango.modelos.errores import LEXICO, Diagnostico, calcular_columna
 
 # 1. PALABRAS RESERVADAS
 reserved = {

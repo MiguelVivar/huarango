@@ -1,6 +1,6 @@
 import pytest
 
-from compilador.compilar import ejecutar_codigo, tokenizar
+from huarango.controladores.compilacion import ejecutar_codigo, tokenizar
 
 
 def tipos(codigo):

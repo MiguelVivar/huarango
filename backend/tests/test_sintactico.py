@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from compilador.compilar import ejecutar_codigo
-from compilador.gramatica import describir
-from compilador.parser import MAX_ERRORES, MAX_TOKENS_TRAZA, PRODUCCIONES
+from huarango.controladores.compilacion import ejecutar_codigo
+from huarango.modelos.gramatica import describir
+from huarango.modelos.parser import MAX_ERRORES, MAX_TOKENS_TRAZA, PRODUCCIONES
 
 
 def diagnosticos(codigo):
