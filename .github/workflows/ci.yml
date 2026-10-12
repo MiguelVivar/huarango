@@ -20,6 +20,8 @@ jobs:
       - run: uv run ruff check .
       # Incluye el test que exige que frontend/src/lib/gramatica.json esté al día con el parser.
       - run: uv run pytest -q
+      - run: uv run python -m unittest discover -s ../scripts -p test_demo.py
+      - run: uv run ruff check ../scripts/demo.py ../scripts/test_demo.py ../scripts/generar_presentacion.py
 
   frontend:
     runs-on: ubuntu-latest
