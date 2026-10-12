@@ -36,6 +36,14 @@ En la distribución se deben localizar:
 - `source/`: fuente completo del proyecto, con `backend/`, `frontend/`, `compose.yaml`, dependencias y lockfiles, `scripts/demo.py`, `README.md` y `docs/`.
 - `evidencias/`: programas usados, resultados HTTP/JSON y capturas legibles de la ejecución real. Consultar el registro de verificación, incluido `verificacion.json` cuando se genere.
 - **PPTX editable Huarango:** el compilador explicado con capturas de su código real (léxico, sintáctico, intérprete y errores), salidas reales del backend y las diez respuestas oficiales y dos complementarias, cada una junto al código que la sustenta. Usar el nombre exacto indicado por el inventario/manifiesto del paquete, no uno supuesto.
+- **PDF de respaldo**, si se exportó y revisó correctamente; no darlo por disponible sin comprobarlo.
+- `ProyectoIntegrador.docx`: consigna original sin corregir silenciosamente su numeración, rúbrica o casos.
+- Ejemplos `.hua`: aprobado, desaprobado de sección 8, adicional de sección 3, repetición y errores.
+- Inventario y manifiesto SHA-256 del contenido entregado; ZIP de distribución si forma parte de la entrega final.
+
+Esta lista es una **lista de aceptación del paquete**, no una certificación de que todos los artefactos ya existan. Antes de entregar, confrontar carpeta, manifiesto y archivos reales; abrir PPTX/PDF, inspeccionar capturas, verificar los hashes y probar la extracción del ZIP. Las rutas y nombres finales de evidencias se consultan en el inventario; no fabricar un resultado ausente.
+
+Excluir `.git`, `.venv`, `node_modules`, `.next`, cachés, credenciales y configuraciones privadas. No excluir los lockfiles ni los archivos de dependencias necesarios para reproducir el proyecto. El paquete de fuente no implica que incluya imágenes Docker exportadas: comprobar por separado cualquier requisito de instalación sin internet en otra laptop.
 
 ### Regenerar la presentación
 
@@ -47,14 +55,6 @@ python scripts/generar_presentacion.py --capturas <carpeta>/codigo --salida <car
 ```
 
 El segundo comando necesita `python-pptx` en un entorno aparte; no es dependencia del backend. El contenido de las diapositivas está en `scripts/presentacion_contenido.py`.
-- **PDF de respaldo**, si se exportó y revisó correctamente; no darlo por disponible sin comprobarlo.
-- `ProyectoIntegrador.docx`: consigna original sin corregir silenciosamente su numeración, rúbrica o casos.
-- Ejemplos `.hua`: aprobado, desaprobado de sección 8, adicional de sección 3, repetición y errores.
-- Inventario y manifiesto SHA-256 del contenido entregado; ZIP de distribución si forma parte de la entrega final.
-
-Esta lista es una **lista de aceptación del paquete**, no una certificación de que todos los artefactos ya existan. Antes de entregar, confrontar carpeta, manifiesto y archivos reales; abrir PPTX/PDF, inspeccionar capturas, verificar los hashes y probar la extracción del ZIP. Las rutas y nombres finales de evidencias se consultan en el inventario; no fabricar un resultado ausente.
-
-Excluir `.git`, `.venv`, `node_modules`, `.next`, cachés, credenciales y configuraciones privadas. No excluir los lockfiles ni los archivos de dependencias necesarios para reproducir el proyecto. El paquete de fuente no implica que incluya imágenes Docker exportadas: comprobar por separado cualquier requisito de instalación sin internet en otra laptop.
 
 ## Preparar la laptop de exposición
 
