@@ -59,6 +59,37 @@ DIAPOSITIVAS = [
         ),
     },
     {
+        "tipo": "mosaico",
+        "titulo": "HUARANGO EN EL NAVEGADOR",
+        "fase": "verde",
+        "etiqueta": "LA INTERFAZ · frontend/",
+        "capturas": ["ui-landing", "ui-aprende", "ui-docs"],
+        "nota": (
+            "Antes de entrar al compilador, el producto. Huarango tiene tres páginas: el inicio con una función en "
+            "vivo, Aprende con lecciones paso a paso y la documentación del lenguaje. Todas son capturas reales de "
+            "la demo en Docker. La interfaz no compila nada: envía el código al backend y muestra su respuesta."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "EL EDITOR: UN IDE PARA HUARANGO",
+        "fase": "verde",
+        "etiqueta": "LA INTERFAZ · /editor",
+        "capturas": ["ui-editor"],
+        "puntos": [
+            ("", "Explorador de archivos .hua."),
+            ("", "Editor Monaco con colores del lenguaje."),
+            ("", "Terminal: huarango fragmento.hua → APROBADO."),
+            ("", "Pestañas Tokens, Símbolos, Variables y Traza LALR."),
+            ("", "Panel derecho: árbol, flujo y derivación."),
+        ],
+        "nota": (
+            "Este es el editor con el programa del Word ya ejecutado. A la izquierda los archivos, al centro el "
+            "código, abajo la terminal con la salida APROBADO y las pestañas con los resultados de cada fase, y a "
+            "la derecha el AST dibujado. Todo lo que se ve sale de la respuesta del backend que explicaremos."
+        ),
+    },
+    {
         "tipo": "arquitectura",
         "nota": (
             "El compilador tiene tres fases. lexer.py convierte el texto en tokens; parser.py comprueba la gramática "
@@ -789,6 +820,149 @@ DIAPOSITIVAS = [
             "Petición real a la aplicación FastAPI del backend con el programa contador. La respuesta trae los "
             "tokens, el AST, la salida, las variables y los diagnósticos; los campos largos se resumen en la "
             "captura."
+        ),
+    },
+    {
+        "tipo": "divisor",
+        "numero": "5",
+        "titulo": "LA INTERFAZ",
+        "fase": "verde",
+        "archivo": "frontend/ · Next.js + Monaco",
+        "texto": "Envía el código al backend y dibuja su respuesta.\nNo compila nada por su cuenta.",
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "EL NAVEGADOR ENVÍA EL CÓDIGO",
+        "fase": "verde",
+        "etiqueta": "LA INTERFAZ · lib/api.ts",
+        "capturas": ["front-api"],
+        "puntos": [
+            ("L79", "ejecutar recibe el texto del editor."),
+            ("L80–85", "POST a /api/ejecutar con {codigo, traza}."),
+            ("L86–88", "Si el servidor falla, avisa con su código HTTP."),
+            ("L89", "Devuelve el JSON del compilador."),
+        ],
+        "nota": (
+            "Al pulsar Ejecutar, la interfaz llama a ejecutar con el texto del editor. Hace un POST con el código "
+            "y la opción de traza, y devuelve el JSON que respondió el compilador. No hay análisis en el navegador."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "NEXT.JS REENVÍA AL BACKEND",
+        "fase": "verde",
+        "etiqueta": "LA INTERFAZ · app/api/ejecutar/route.ts",
+        "capturas": ["front-proxy"],
+        "puntos": [
+            ("L1", "Dirección del backend FastAPI."),
+            ("L5–8", "Reenvía el mismo cuerpo a /api/ejecutar."),
+            ("L11–14", "Devuelve la respuesta sin cambiarla."),
+            ("L16", "Sin backend: 502, no un error del programa."),
+        ],
+        "nota": (
+            "La ruta de Next.js es un puente: recibe la petición del navegador, la reenvía al backend y devuelve su "
+            "respuesta tal cual. Si el backend no contesta, responde 502: es un problema de conexión, no un error "
+            "sintáctico."
+        ),
+    },
+    {
+        "tipo": "filas",
+        "titulo": "LOS CASOS DEL WORD, EN EL EDITOR",
+        "fase": "verde",
+        "etiqueta": "LA INTERFAZ · capturas reales",
+        "filas": [
+            ("Aprobado\n15.5", ["ui-aprobado-notas", "ui-aprobado-terminal"]),
+            ("Desaprobado\n8.5", ["ui-desaprobado-notas", "ui-desaprobado-terminal"]),
+            ("Adicional\n9.5", ["ui-adicional-notas", "ui-adicional-terminal"]),
+        ],
+        "pie": "Solo cambian las notas; promedio = (nota1 + nota2 + parcial + final) / 4 y SI/SINO decide la salida.",
+        "nota": (
+            "Los tres casos del Word ejecutados en el editor. A la izquierda las notas que se cambiaron en el "
+            "programa; a la derecha la terminal con la salida. Son los mismos resultados que vimos en la salida "
+            "del backend: 15.5 aprueba, 8.5 y 9.5 desaprueban."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "TOKENS Y VARIABLES EN EL PANEL",
+        "fase": "verde",
+        "etiqueta": "LA INTERFAZ · pestañas del panel",
+        "capturas": ["ui-tokens", "ui-variables"],
+        "disposicion": "vertical",
+        "puntos": [
+            ("", "Tokens: la lista del lexer con línea:columna."),
+            ("", "Variables: el entorno final del intérprete."),
+            ("", "promedio 15.5 decimal; continuar 0."),
+            ("", "Son los campos tokens y variables del JSON."),
+        ],
+        "nota": (
+            "Las pestañas solo dibujan campos de la respuesta. Tokens viene del análisis léxico; Variables, del "
+            "diccionario del intérprete al terminar. Por eso coinciden con las salidas reales del backend."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "EL AST Y EL FLUJO, DIBUJADOS",
+        "fase": "verde",
+        "etiqueta": "LA INTERFAZ · panel Compilador",
+        "capturas": ["ui-ast", "ui-flujo"],
+        "puntos": [
+            ("", "Árbol: x = (2 + 3) * 4, la suma bajo el producto."),
+            ("", "Flujo: MIENTRAS con un SI/SINO dentro."),
+            ("", "Ambos se dibujan desde el campo arbol."),
+        ],
+        "nota": (
+            "El panel Árbol dibuja el mismo AST que construye parser.py: la suma queda debajo del producto, por "
+            "eso se calcula primero. El panel Flujo convierte el AST en un diagrama: el rombo del MIENTRAS vuelve "
+            "a evaluarse en cada vuelta."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "LA TRAZA LALR EN EL PANEL",
+        "fase": "verde",
+        "etiqueta": "LA INTERFAZ · pestaña Traza LALR",
+        "capturas": ["ui-traza", "ui-traza-aceptar"],
+        "disposicion": "vertical",
+        "puntos": [
+            ("", "Cada fila: pila, entrada y acción."),
+            ("", "DESPLAZAR e ir a un estado; REDUCIR por una regla."),
+            ("", "Al final: programa → INICIO sentencias FIN y aceptar."),
+        ],
+        "nota": (
+            "La traza se pide con traza: true y muestra cada paso del autómata LALR sobre el programa: qué hay en "
+            "la pila, qué token viene y qué acción toma. Termina reduciendo la regla del programa y aceptando."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "LOS ERRORES, EN LA PESTAÑA PROBLEMAS",
+        "fase": "fucsia",
+        "etiqueta": "LA INTERFAZ · pestaña Problemas",
+        "capturas": ["ui-error-lexico", "ui-error-sintactico", "ui-bucle-limite"],
+        "disposicion": "vertical",
+        "pie": "Léxico: '@' en Ln 2, Col 8 · Sintáctico: falta ';' en Ln 2 · Límite: el bucle infinito se detiene.",
+        "nota": (
+            "Los tres ejemplos de error en la interfaz. Cada diagnóstico muestra el mensaje, la categoría y la "
+            "posición que calculó el backend. Ninguno produce salida."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "MONACO SUBRAYA LO QUE DICE PLY",
+        "fase": "fucsia",
+        "etiqueta": "LA INTERFAZ · editor-codigo.tsx",
+        "capturas": ["front-marcas"],
+        "lateral": "ui-marca-error",
+        "puntos": [
+            ("L267–276", "Cada diagnóstico se vuelve una marca."),
+            ("L272–273", "Línea y columna vienen del backend."),
+            ("L277", "setModelMarkers subraya en el editor."),
+        ],
+        "nota": (
+            "El subrayado rojo no lo decide el editor. Este efecto toma los diagnósticos de la respuesta y los "
+            "convierte en marcas de Monaco con la línea y columna del backend. A la derecha, la marca real en la "
+            "línea 2, donde falta el punto y coma. Monaco no analiza: pinta el error que encontró PLY."
         ),
     },
     {"tipo": "metricas"},

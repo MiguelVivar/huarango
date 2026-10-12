@@ -1,8 +1,10 @@
-"""Genera el PPTX editable de Huarango: el compilador explicado con capturas reales de su código.
+"""Genera el PPTX editable de Huarango: el compilador explicado con capturas reales de su código y de su interfaz.
 
-Requiere las capturas de scripts/capturas_codigo.py (código del commit y salidas reales del backend):
+Requiere las capturas de scripts/capturas_codigo.py (código del commit y salidas reales del backend) y los
+recortes de scripts/recortes_interfaz.py (capturas reales de la interfaz en la demo Docker):
 
-    python scripts/generar_presentacion.py --capturas <carpeta-capturas> --salida Huarango-Presentacion.pptx
+    python scripts/generar_presentacion.py --capturas <carpeta>/codigo --interfaz <carpeta>/interfaz \
+        --salida Huarango-Presentacion.pptx
 
 El contenido está en presentacion_contenido.py. El generador falla si una diapositiva cita una línea que no
 aparece en su captura, si falta una captura o si el código quedaría por debajo del tamaño mínimo legible.
@@ -56,15 +58,18 @@ def rango(referencia):
 
 
 class Deck:
-    def __init__(self, capturas):
+    def __init__(self, capturas, interfaz):
         self.prs = Presentation()
         self.prs.slide_width = Inches(ANCHO)
         self.prs.slide_height = Inches(ALTO)
-        self.carpeta = capturas
         manifiesto = json.loads((capturas / "capturas.json").read_text(encoding="utf-8"))
-        self.capturas = {c["id"]: c for c in manifiesto["capturas"]}
+        self.capturas = {c["id"]: {**c, "archivo": capturas / c["imagen"]} for c in manifiesto["capturas"]}
         self.metricas = manifiesto["metricas"]
         self.commit_backend = manifiesto["commit_backend"]
+        # Capturas reales de la interfaz (recortes_interfaz.py), tomadas en la verificación en navegador.
+        self.interfaz = json.loads((interfaz / "interfaz.json").read_text(encoding="utf-8"))
+        for c in self.interfaz["capturas"]:
+            self.capturas[c["id"]] = {**c, "archivo": interfaz / c["imagen"]}
         self.indice = []
         self.tamanos = []
 
@@ -140,8 +145,8 @@ class Deck:
     # ---- capturas ---------------------------------------------------------------------------------------
     def captura(self, ident):
         dato = self.capturas.get(ident)
-        if dato is None or not (self.carpeta / dato["imagen"]).is_file():
-            raise FileNotFoundError(f"Falta la captura real {ident!r}; ejecutar scripts/capturas_codigo.py")
+        if dato is None or not dato["archivo"].is_file():
+            raise FileNotFoundError(f"Falta la captura real {ident!r}; ver capturas_codigo.py y recortes_interfaz.py")
         return dato
 
     def colocar(self, s, ids, x, y, w, h, disposicion="horizontal", separacion=0.22):
@@ -155,14 +160,17 @@ class Deck:
         else:
             escala = min(w / max(anchos), (h - huecos) / sum(altos))
         escala = min(escala, PT_MAXIMO / puntos_codigo(1))
-        pt = puntos_codigo(escala)
-        if pt < PT_MINIMO:
-            raise ValueError(f"El código de {ids} quedaría a {pt:.1f} pt; dividir la captura")
-        self.tamanos.append({"diapositiva": len(self.prs.slides), "capturas": ids, "pt_codigo": round(pt, 1)})
+        if any(d["tipo"] != "interfaz" for d in datos):  # La letra mínima se exige al código y a las salidas.
+            pt = puntos_codigo(escala)
+            if pt < PT_MINIMO:
+                raise ValueError(f"El código de {ids} quedaría a {pt:.1f} pt; dividir la captura")
+            self.tamanos.append({"diapositiva": len(self.prs.slides), "capturas": ids, "pt_codigo": round(pt, 1)})
+        else:
+            self.tamanos.append({"diapositiva": len(self.prs.slides), "capturas": ids, "pt_codigo": None})
         cx, cy = x, y
         for dato, a, b in zip(datos, anchos, altos, strict=True):
             s.shapes.add_picture(
-                str(self.carpeta / dato["imagen"]),
+                str(dato["archivo"]),
                 Inches(cx),
                 Inches(cy),
                 width=Inches(a * escala),
@@ -182,9 +190,19 @@ class Deck:
             d = self.captura(i)
             if d["tipo"] == "codigo":
                 partes.append(f"{d['ruta']}, líneas {d['desde']}–{d['hasta']} (commit {d['commit_archivo'][:7]})")
+            elif d["tipo"] == "interfaz":
+                recorte = f", recorte {d['rectangulo']}" if d["rectangulo"] else ""
+                partes.append(f"interfaz real {d['original']}{recorte}")
             else:
                 partes.append(f"salida de {d['comando']} (backend {d['commit_backend'][:7]})")
-        return "Capturas reales: " + "; ".join(partes) + "."
+        texto = "Capturas reales: " + "; ".join(partes) + "."
+        if any(self.captura(i)["tipo"] == "interfaz" for i in ids):
+            i = self.interfaz
+            texto += (
+                f" La interfaz se capturó en la demo Docker ({i['base']}) durante una verificación en navegador "
+                f"con {i['aprobados']}/{i['escenarios']} escenarios aprobados; los recortes no cambian píxeles."
+            )
+        return texto
 
     def comprobar_referencias(self, ids, texto, donde):
         codigo = [self.captura(i) for i in ids if self.captura(i)["tipo"] == "codigo"]
@@ -372,7 +390,15 @@ class Deck:
         puntos = d.get("puntos", [])
         for ref, _ in puntos:
             self.comprobar_referencias(ids, ref, d["titulo"])
-        s = self.nueva(d["titulo"], d["fase"], d["etiqueta"], d["nota"], self.fuentes(ids))
+        s = self.nueva(
+            d["titulo"],
+            d["fase"],
+            d["etiqueta"],
+            d["nota"],
+            self.fuentes(ids + [d["lateral"]] if d.get("lateral") else ids),
+        )
+        if d.get("lateral"):
+            self.tamanos.append({"diapositiva": len(self.prs.slides), "capturas": [d["lateral"]], "pt_codigo": None})
         alto = ABAJO - ARRIBA - (0.5 if d.get("pie") else 0)
         disposicion = d.get("disposicion", "horizontal")
         if not puntos:
@@ -391,7 +417,71 @@ class Deck:
             else:
                 parrafos.append([("▸ ", {"color": d["fase"]}), (texto, {})])
         self.caja(s, x - 0.22, ARRIBA + 0.05, 0.05, ABAJO - ARRIBA - 0.15, d["fase"])
-        self.texto(s, parrafos, x, ARRIBA, ANCHO - MARGEN - x, ABAJO - ARRIBA - 0.1, 19, espacio=6)
+        alto_texto = ABAJO - ARRIBA - 0.1
+        if d.get("lateral"):  # Una captura de la interfaz al pie de la columna de explicación.
+            dato = self.captura(d["lateral"])
+            ancho = ANCHO - MARGEN - x
+            alto_img = ancho * dato["alto_css"] / dato["ancho_css"]
+            y_img = ABAJO - 0.1 - alto_img - 0.38
+            s.shapes.add_picture(str(dato["archivo"]), Inches(x), Inches(y_img), Inches(ancho), Inches(alto_img))
+            self.texto(s, dato["descripcion"], x, y_img + alto_img + 0.06, ancho, 0.3, 13, "humo")
+            alto_texto = y_img - ARRIBA - 0.15
+        self.texto(s, parrafos, x, ARRIBA, ANCHO - MARGEN - x, alto_texto, 19, espacio=6)
+
+    def filas(self, d):
+        """Varias filas de capturas a la misma altura, cada una con su rótulo a la izquierda."""
+        ids = [i for _, fila in d["filas"] for i in fila]
+        s = self.nueva(d["titulo"], d["fase"], d["etiqueta"], d["nota"], self.fuentes(ids))
+        rotulo, hueco, sep = 2.3, 0.2, 0.3
+        disponible = ANCHO - 2 * MARGEN - rotulo
+        alto_libre = ABAJO - ARRIBA - (0.5 if d.get("pie") else 0) - sep * (len(d["filas"]) - 1)
+        proporciones = [
+            sum(self.captura(i)["ancho_css"] / self.captura(i)["alto_css"] for i in fila) for _, fila in d["filas"]
+        ]
+        alto = min(
+            alto_libre / len(d["filas"]),
+            min((disponible - hueco * (len(f) - 1)) / p for (_, f), p in zip(d["filas"], proporciones, strict=True)),
+        )
+        y = ARRIBA
+        for (etiqueta, fila), _ in zip(d["filas"], proporciones, strict=True):
+            self.caja(s, MARGEN, y, 0.07, alto, d["fase"])
+            self.texto(
+                s, etiqueta, MARGEN + 0.22, y, rotulo - 0.35, alto, 15, bold=True, centrar_vertical=True, espacio=0
+            )
+            x = MARGEN + rotulo
+            for i in fila:
+                dato = self.captura(i)
+                ancho = alto * dato["ancho_css"] / dato["alto_css"]
+                s.shapes.add_picture(
+                    str(dato["archivo"]), Inches(x), Inches(y), width=Inches(ancho), height=Inches(alto)
+                )
+                x += ancho + hueco
+            y += alto + sep
+        self.tamanos.append({"diapositiva": len(self.prs.slides), "capturas": ids, "pt_codigo": None})
+        if d.get("pie"):
+            self.texto(s, d["pie"], MARGEN, y - sep + 0.15, 12.2, 0.35, 16, "humo")
+
+    def mosaico(self, d):
+        """Una captura grande a la izquierda y las demás apiladas a la derecha, todas con su rótulo."""
+        principal, *resto = d["capturas"]
+        s = self.nueva(d["titulo"], d["fase"], d["etiqueta"], d["nota"], self.fuentes(d["capturas"]))
+        hueco, rotulo = 0.25, 0.42
+        alto = ABAJO - ARRIBA - rotulo
+        pequenas = [self.captura(i) for i in resto]
+        alto_peq = (alto - (rotulo + hueco) * (len(resto) - 1)) / len(resto)
+        ancho_peq = max(alto_peq * p["ancho_css"] / p["alto_css"] for p in pequenas)
+        grande = self.captura(principal)
+        ancho_gr = min(ANCHO - 2 * MARGEN - ancho_peq - hueco, alto * grande["ancho_css"] / grande["alto_css"])
+        alto_gr = ancho_gr * grande["alto_css"] / grande["ancho_css"]
+        s.shapes.add_picture(str(grande["archivo"]), Inches(MARGEN), Inches(ARRIBA), Inches(ancho_gr), Inches(alto_gr))
+        self.texto(s, grande["descripcion"], MARGEN, ARRIBA + alto_gr + 0.08, ancho_gr, 0.32, 15, "humo")
+        x, y = MARGEN + ancho_gr + hueco, ARRIBA
+        for p in pequenas:
+            ancho = alto_peq * p["ancho_css"] / p["alto_css"]
+            s.shapes.add_picture(str(p["archivo"]), Inches(x), Inches(y), Inches(ancho), Inches(alto_peq))
+            self.texto(s, p["descripcion"], x, y + alto_peq + 0.08, ancho_peq, 0.32, 15, "humo")
+            y += alto_peq + rotulo + hueco
+        self.tamanos.append({"diapositiva": len(self.prs.slides), "capturas": d["capturas"], "pt_codigo": None})
 
     def metricas_(self, _):
         m = self.metricas
@@ -492,7 +582,7 @@ class Deck:
 
 
 def generar(args):
-    d = Deck(Path(args.capturas))
+    d = Deck(Path(args.capturas), Path(args.interfaz))
     tipos = {
         "portada": d.portada,
         "equipo": d.equipo,
@@ -501,6 +591,8 @@ def generar(args):
         "archivos": d.archivos,
         "divisor": d.divisor,
         "codigo": d.codigo,
+        "filas": d.filas,
+        "mosaico": d.mosaico,
         "metricas": d.metricas_,
         "cierre": d.cierre,
     }
@@ -539,7 +631,8 @@ def generar(args):
         "capturas_usadas": sorted(usadas),
         "capturas_sin_usar": sorted(set(d.capturas) - usadas),
         "commit_backend": d.commit_backend,
-        "pt_codigo_minimo": min(t["pt_codigo"] for t in d.tamanos),
+        "pt_codigo_minimo": min(t["pt_codigo"] for t in d.tamanos if t["pt_codigo"]),
+        "capturas_interfaz": sum(d.capturas[i]["tipo"] == "interfaz" for i in usadas),
         "tamanos_codigo": d.tamanos,
         "indice": d.indice,
     }
@@ -554,5 +647,6 @@ def generar(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--capturas", required=True, help="Carpeta generada por capturas_codigo.py")
+    parser.add_argument("--interfaz", required=True, help="Carpeta generada por recortes_interfaz.py")
     parser.add_argument("--salida", required=True, help="Ruta del PPTX")
     generar(parser.parse_args())

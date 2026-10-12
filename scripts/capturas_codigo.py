@@ -23,7 +23,7 @@ from typing import ClassVar
 
 from pygments import lex
 from pygments.lexer import RegexLexer
-from pygments.lexers import PythonLexer
+from pygments.lexers import PythonLexer, TypeScriptLexer
 from pygments.token import Comment, Keyword, Name, Number, Operator, String, Token
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -124,6 +124,10 @@ FRAGMENTOS = [
     ("errores", "backend/huarango/modelos/errores.py", 10, 26, [11, 19, 25], "@dataclass"),
     ("api-ejecutar", "backend/huarango/controladores/api.py", 27, 39, [27, 28, 30, 33, 39], "@rutas.post"),
     ("test-oficiales", "backend/tests/test_compilador.py", 56, 62, [57, 58, 59], "@pytest.mark.parametrize"),
+    # Interfaz: solo el código que conecta el navegador con el compilador.
+    ("front-api", "frontend/src/lib/api.ts", 79, 90, [79, 80, 81, 83, 89], "export async function ejecutar"),
+    ("front-proxy", "frontend/src/app/api/ejecutar/route.ts", 1, 18, [1, 5, 8, 11, 16], "const BACKEND_URL"),
+    ("front-marcas", "frontend/src/components/editor-codigo.tsx", 267, 278, [267, 272, 273, 277], "const marcas"),
 ]
 
 
@@ -146,7 +150,12 @@ def color(tipo):
 
 
 def lineas_coloreadas(ruta, contenido):
-    lexer = HuarangoLexer() if ruta.endswith(".hua") else PythonLexer()
+    if ruta.endswith(".hua"):
+        lexer = HuarangoLexer()
+    elif ruta.endswith((".ts", ".tsx")):
+        lexer = TypeScriptLexer()
+    else:
+        lexer = PythonLexer()
     lineas, actual = [], []
     for tipo, valor in lex(contenido, lexer):
         partes = valor.split("\n")
