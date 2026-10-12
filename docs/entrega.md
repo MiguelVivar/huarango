@@ -35,7 +35,7 @@ En la distribución se deben localizar:
 
 - `source/`: fuente completo del proyecto, con `backend/`, `frontend/`, `compose.yaml`, dependencias y lockfiles, `scripts/demo.py`, `README.md` y `docs/`.
 - `evidencias/`: programas usados, resultados HTTP/JSON y capturas legibles de la ejecución real. Consultar el registro de verificación, incluido `verificacion.json` cuando se genere.
-- **PPTX editable Huarango:** el compilador explicado con capturas de su código real (léxico, sintáctico, intérprete y errores), salidas reales del backend y las diez respuestas oficiales y dos complementarias, cada una junto al código que la sustenta. Usar el nombre exacto indicado por el inventario/manifiesto del paquete, no uno supuesto.
+- **PPTX editable Huarango:** el compilador explicado con capturas de su código real (léxico, sintáctico, intérprete y errores), salidas reales del backend, capturas reales de la interfaz (editor, casos del Word, paneles, errores) con el código que la conecta al backend, y las diez respuestas oficiales y dos complementarias, cada una junto al código que la sustenta. Usar el nombre exacto indicado por el inventario/manifiesto del paquete, no uno supuesto.
 - **PDF de respaldo**, si se exportó y revisó correctamente; no darlo por disponible sin comprobarlo.
 - `ProyectoIntegrador.docx`: consigna original sin corregir silenciosamente su numeración, rúbrica o casos.
 - Ejemplos `.hua`: aprobado, desaprobado de sección 8, adicional de sección 3, repetición y errores.
@@ -51,10 +51,12 @@ Las capturas salen del commit confirmado: `capturas_codigo.py` se niega a trabaj
 
 ```bash
 backend/.venv/Scripts/python scripts/capturas_codigo.py --salida <carpeta>/codigo   # Edge headless + Node
-python scripts/generar_presentacion.py --capturas <carpeta>/codigo --salida <carpeta>/Huarango-Presentacion.pptx
+python scripts/recortes_interfaz.py --evidencias <verificacion-navegador> --salida <carpeta>/interfaz
+python scripts/generar_presentacion.py --capturas <carpeta>/codigo --interfaz <carpeta>/interfaz \
+    --salida <carpeta>/Huarango-Presentacion.pptx
 ```
 
-El segundo comando necesita `python-pptx` en un entorno aparte; no es dependencia del backend. El contenido de las diapositivas está en `scripts/presentacion_contenido.py`.
+Las capturas de la interfaz salen de la verificación en navegador sobre la demo Docker (`navegador.json` y `capturas/`): `recortes_interfaz.py` se niega a usarlas si algún escenario falló o hubo errores de consola, recorta sin cambiar píxeles y registra el rectángulo y el sha256 del original. Los dos últimos comandos necesitan `python-pptx` y Pillow en un entorno aparte; no son dependencias del backend. El contenido de las diapositivas está en `scripts/presentacion_contenido.py`.
 
 ## Preparar la laptop de exposición
 
