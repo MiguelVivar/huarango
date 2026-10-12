@@ -8,5 +8,8 @@
 - [x] Navegador, capturas finales y mutaciones de guards en copias.
 - [x] Generar PPTX editable y PDF; inspeccionar todas las diapositivas.
 - [x] ZIP final de entrega, manifiesto y validación de descompresión.
-- [ ] Bóveda actualizada con fuentes y evidencia final.
-- [ ] Self-review, CI y cierre GitHub verificado.
+- [x] Bóveda actualizada con fuentes y evidencia final.
+
+Self-review y CI del PR aprobados. El cierre GitHub del HEAD final se consulta en
+`VERSION.json` y `evidencias/git-cierre.json` de la distribución, no se infiere de
+esta checklist ni de checks de un commit anterior.
