@@ -1,0 +1,5 @@
+INICIO
+imprimir(2 + 3 * 4);
+imprimir((2 + 3) * 4);
+imprimir(7 / 2);
+FIN

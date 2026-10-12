@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from huarango.controladores.compilacion import ejecutar_codigo, tokenizar
@@ -49,6 +51,53 @@ def test_consigna_literal_imprime_aprobado():
 def test_consigna_con_promedio_bajo_imprime_desaprobado():
     respuesta = ejecutar_codigo(CONSIGNA.replace('nota1 = 15', 'nota1 = 0').replace('final = 17', 'final = 0'))
     assert respuesta['salida'] == ['DESAPROBADO']
+
+
+@pytest.mark.parametrize('notas, promedio, estado', [
+    pytest.param(('15', '14', '16', '17'), 15.5, 'APROBADO', id='docx-aprobado'),
+    pytest.param(('8', '10', '9', '7'), 8.5, 'DESAPROBADO', id='docx-desaprobado-seccion-8'),
+    pytest.param(('11', '10', '08', '09'), 9.5, 'DESAPROBADO', id='docx-desaprobado-seccion-3'),
+    pytest.param(('11', '11', '11', '11'), 11.0, 'APROBADO', id='umbral-11'),
+    pytest.param(('10', '11', '11', '11'), 10.75, 'DESAPROBADO', id='debajo-del-umbral'),
+])
+def test_casos_oficiales_y_umbral_con_entorno_final(notas, promedio, estado):
+    codigo = CONSIGNA
+    nombres = ('nota1', 'nota2', 'parcial', 'final')
+    for nombre, anterior, nuevo in zip(nombres, ('15', '14', '16', '17'), notas, strict=True):
+        codigo = codigo.replace(f'{nombre} = {anterior};', f'{nombre} = {nuevo};')
+    respuesta = ejecutar_codigo(codigo)
+    assert respuesta['exito'], respuesta['diagnosticos']
+    assert respuesta['salida'] == [estado]
+    assert respuesta['diagnosticos'] == []
+    assert respuesta['variables'] == {
+        'continuar': {'tipo': 'entero', 'valor': 0},
+        **{nombre: {'tipo': 'entero', 'valor': int(valor)} for nombre, valor in zip(nombres, notas, strict=True)},
+        'promedio': {'tipo': 'decimal', 'valor': promedio},
+    }
+
+
+@pytest.mark.parametrize('archivo, promedio, estado', [
+    ('01-aprobado.hua', 15.5, 'APROBADO'),
+    ('02-desaprobado.hua', 8.5, 'DESAPROBADO'),
+    ('03-desaprobado-adicional.hua', 9.5, 'DESAPROBADO'),
+])
+def test_archivos_de_entrega_ejecutan_los_casos_oficiales(archivo, promedio, estado):
+    ruta = Path(__file__).resolve().parents[2] / 'ejemplos' / archivo
+    respuesta = ejecutar_codigo(ruta.read_text(encoding='utf-8'), trazar=True)
+    assert respuesta['exito'], respuesta['diagnosticos']
+    assert respuesta['salida'] == [estado]
+    assert respuesta['variables']['promedio']['valor'] == promedio
+    assert respuesta['variables']['continuar']['valor'] == 0
+    assert respuesta['traza']['completa']
+    assert respuesta['traza']['pasos'][-1]['accion'] == 'aceptar'
+
+
+@pytest.mark.parametrize('condicion, bloque_si, bloque_sino, esperado', [
+    ('1 == 1', 'imprimir("si");', 'x = 1 / 0;', 'si'),
+    ('1 == 2', 'x = 1 / 0;', 'imprimir("sino");', 'sino'),
+])
+def test_la_rama_no_elegida_no_ejecuta_sus_operaciones(condicion, bloque_si, bloque_sino, esperado):
+    assert salida(f'SI ({condicion}) {{ {bloque_si} }} SINO {{ {bloque_sino} }}') == [esperado]
 
 
 def test_hola_mundo_y_cambio_de_texto():

@@ -1,0 +1,7 @@
+INICIO
+contador = 1;
+MIENTRAS (contador <= 3) {
+    imprimir(contador);
+    contador = contador + 1;
+}
+FIN

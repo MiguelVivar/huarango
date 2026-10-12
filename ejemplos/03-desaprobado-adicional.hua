@@ -1,0 +1,29 @@
+INICIO
+
+continuar = 1;
+
+MIENTRAS (continuar == 1) {
+
+    nota1 = 11;
+    nota2 = 10;
+    parcial = 08;
+    final = 09;
+
+    promedio = (nota1 + nota2 + parcial + final) / 4;
+
+    SI (promedio >= 11) {
+
+        imprimir("APROBADO");
+
+    }
+
+    SINO {
+
+        imprimir("DESAPROBADO");
+
+    }
+
+    continuar = 0;
+}
+
+FIN
