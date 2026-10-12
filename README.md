@@ -51,6 +51,30 @@ docker compose up --build
 
 Abrir http://localhost:3000. Si el puerto está ocupado (VS Code a veces lo reenvía), usar otro: `PUERTO=3200 docker compose up --build`. Para detenerlo y borrar contenedores y logs: `docker compose down`.
 
+## Entrega académica
+
+El cierre del primer parcial sigue `ProyectoIntegrador.docx`. La guía de presentación, evidencias y recuperación está en [docs/entrega.md](docs/entrega.md); las diez preguntas oficiales y dos complementarias están respondidas en [docs/defensa.md](docs/defensa.md).
+
+Para preparar una demo aislada sin afectar otros proyectos Docker:
+
+```bash
+python scripts/demo.py iniciar
+python scripts/demo.py verificar
+```
+
+Abrir http://localhost:3210/editor. El helper verifica los ejemplos oficiales, la precedencia, los errores y la disponibilidad después de un ciclo infinito. La primera preparación construye las imágenes y necesita acceso a sus dependencias. Con imágenes ya preparadas:
+
+```bash
+python scripts/demo.py iniciar --sin-build
+python scripts/demo.py detener
+```
+
+`--sin-build` impide construir o descargar imágenes. `--puerto` y `--proyecto` permiten elegir otro puerto/proyecto. Los comandos son iguales en Windows, macOS y Linux con Python disponible. Las pruebas del helper: `python -m unittest discover -s scripts -p test_demo.py`.
+
+Los programas de entrega están en `ejemplos/`: aprobado (`15.5`), desaprobado de sección 8 (`8.5`), desaprobado adicional de sección 3 (`9.5`, conservando `08` y `09`), contador, precedencia, errores y bucle infinito. En el IDE puede importarse la carpeta o abrirse un archivo `.hua`.
+
+El paquete final incorpora PPTX editable, PDF, resultados de verificación, capturas reales y manifiesto SHA-256. No confundir el panel Símbolos (ocurrencias léxicas) con Variables (valores y tipos de ejecución). La nota y el ensayo oral del equipo no quedan certificados por las pruebas.
+
 ## Desarrollo local
 
 Backend (Python 3.13, uv):

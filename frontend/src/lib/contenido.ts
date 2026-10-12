@@ -112,6 +112,18 @@ export const EJEMPLOS: Ejemplo[] = [
     codigo: INTEGRADOR,
   },
   {
+    id: "integrador-desaprobado",
+    titulo: "Proyecto integrador: desaprobado",
+    resumen: "Caso oficial de la sección 8: notas 8, 10, 9 y 7; promedio 8.5. La decisión se interpreta desde el programa.",
+    concepto: "MIENTRAS · SI/SINO · aritmética",
+    tinta: "naranja",
+    codigo: INTEGRADOR
+      .replace("nota1 = 15;", "nota1 = 8;")
+      .replace("nota2 = 14;", "nota2 = 10;")
+      .replace("parcial = 16;", "parcial = 9;")
+      .replace("final = 17;", "final = 7;"),
+  },
+  {
     id: "hola",
     titulo: "Hola, mundo",
     resumen: "La primera línea de cualquier programador. Una sola instrucción imprimir.",
