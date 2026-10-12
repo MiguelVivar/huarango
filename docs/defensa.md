@@ -122,13 +122,11 @@ p[0] = arbol.Asignacion(*posicion(p, 1), p[1], p[3])
 
 Una rama no elegida con `1 / 0` no se evalúa, aunque ambas ramas deben ser sintácticamente válidas. El AST conserva operaciones y posiciones, no todos los delimitadores. El intérprete implementa operaciones sobre nodos; no usa `eval` de Python sobre el texto recibido.
 
-### 12. Complementaria: ¿Qué hace Monaco y qué hace PLY?
+### 12. Complementaria: ¿Cómo resuelve Yacc la precedencia y la asociatividad?
 
-**Respuesta oral.** Monaco permite edición por teclado, resaltado, indentación, historial y visualización de diagnósticos en el navegador. PLY está en Python: Lex reconoce tokens reales y Yacc aplica producciones y construye el AST. El color del editor no certifica validez del programa.
+**Respuesta oral.** La regla de expresiones es ambigua a propósito: `expresion : expresion SUMA expresion | expresion MULTIPLICACION expresion | …`. La tabla `precedence` decide cómo agrupar: las filas de abajo tienen más prioridad, `left` agrupa `10 - 4 - 3` como `(10 - 4) - 3` y `POTENCIA` asocia a la derecha. Por eso `2 + 3 * 4` da `14` y `(2 + 3) * 4` da `20`.
 
-**Referencias exactas.** `frontend/src/components/editor-codigo.tsx`: `registrarLenguaje`, creación de Monaco, atajo `Ctrl+Enter`, `setModelMarkers`. `frontend/src/lib/lenguaje.ts`: `monarch` y `configuracion` son reglas visuales/de edición, no el parser ejecutable. `frontend/src/lib/api.ts::ejecutar` envía `{codigo, traza}`; `frontend/src/app/api/ejecutar/route.ts` reenvía al backend. `lexer.py` importa `ply.lex`, `parser.py` importa `ply.yacc`, `interprete.py` ejecuta el AST.
-
-Monaco se carga desde `/monaco/vs`; eso no garantiza un primer arranque offline, porque la construcción de imágenes necesita dependencias. Paneles y diagramas presentan resultados del motor, no lo sustituyen.
+**Referencias exactas.** `parser.py` líneas 18–23 (`precedence`), 148–155 (`p_expresion_binaria`), 159 (`%prec NEGATIVO`) y 169–170 (el paréntesis devuelve `p[2]` sin crear nodo). `ejemplos/05-precedencia.hua` produce `["14", "20", "3.5"]`.
 
 ## Guion de exposición — secuencia recomendada
 
@@ -150,6 +148,14 @@ Conservar `11, 10, 08, 09` → `9.5` como caso adicional de sección 3, no como 
 **Si falla el vivo:** identificar arranque, conexión o ejecución; un `502` del proxy no es un error sintáctico. Abrir PPTX o PDF disponible y capturas/JSON del paquete, explicando que son resultados registrados, no ejecución actual. Mostrar el código y su procedencia. Declarar lo no verificable como pendiente; no fabricar salida ni simular una demo.
 
 ## Anexos técnicos — preguntas de seguimiento
+
+### Monaco y PLY: quién compila
+
+**Respuesta oral.** Monaco permite edición por teclado, resaltado, indentación, historial y visualización de diagnósticos en el navegador. PLY está en Python: Lex reconoce tokens reales y Yacc aplica producciones y construye el AST. El color del editor no certifica validez del programa.
+
+**Referencias exactas.** `frontend/src/components/editor-codigo.tsx`: `registrarLenguaje`, creación de Monaco, atajo `Ctrl+Enter`, `setModelMarkers`. `frontend/src/lib/lenguaje.ts`: `monarch` y `configuracion` son reglas visuales/de edición, no el parser ejecutable. `frontend/src/lib/api.ts::ejecutar` envía `{codigo, traza}`; `frontend/src/app/api/ejecutar/route.ts` reenvía al backend. `lexer.py` importa `ply.lex`, `parser.py` importa `ply.yacc`, `interprete.py` ejecuta el AST.
+
+Monaco se carga desde `/monaco/vs`; eso no garantiza un primer arranque offline, porque la construcción de imágenes necesita dependencias. Paneles y diagramas presentan resultados del motor, no lo sustituyen.
 
 ### Tipo de analizador y precedencia
 

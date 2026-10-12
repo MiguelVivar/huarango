@@ -35,7 +35,18 @@ En la distribución se deben localizar:
 
 - `source/`: fuente completo del proyecto, con `backend/`, `frontend/`, `compose.yaml`, dependencias y lockfiles, `scripts/demo.py`, `README.md` y `docs/`.
 - `evidencias/`: programas usados, resultados HTTP/JSON y capturas legibles de la ejecución real. Consultar el registro de verificación, incluido `verificacion.json` cuando se genere.
-- **PPTX editable Huarango:** material de exposición y anexos con las diez respuestas oficiales y dos complementarias. Usar el nombre exacto indicado por el inventario/manifiesto del paquete, no uno supuesto.
+- **PPTX editable Huarango:** el compilador explicado con capturas de su código real (léxico, sintáctico, intérprete y errores), salidas reales del backend y las diez respuestas oficiales y dos complementarias, cada una junto al código que la sustenta. Usar el nombre exacto indicado por el inventario/manifiesto del paquete, no uno supuesto.
+
+### Regenerar la presentación
+
+Las capturas salen del commit confirmado: `capturas_codigo.py` se niega a trabajar si el backend o los ejemplos tienen cambios sin confirmar, y cada tarjeta indica archivo, líneas y commit. El generador falla si una diapositiva cita una línea que no está en su captura o si el código quedaría por debajo de 11,5 pt.
+
+```bash
+backend/.venv/Scripts/python scripts/capturas_codigo.py --salida <carpeta>/codigo   # Edge headless + Node
+python scripts/generar_presentacion.py --capturas <carpeta>/codigo --salida <carpeta>/Huarango-Presentacion.pptx
+```
+
+El segundo comando necesita `python-pptx` en un entorno aparte; no es dependencia del backend. El contenido de las diapositivas está en `scripts/presentacion_contenido.py`.
 - **PDF de respaldo**, si se exportó y revisó correctamente; no darlo por disponible sin comprobarlo.
 - `ProyectoIntegrador.docx`: consigna original sin corregir silenciosamente su numeración, rúbrica o casos.
 - Ejemplos `.hua`: aprobado, desaprobado de sección 8, adicional de sección 3, repetición y errores.
