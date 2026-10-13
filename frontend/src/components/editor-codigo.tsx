@@ -5,6 +5,7 @@ import type { editor } from "monaco-editor";
 import { useEffect, useRef, useState } from "react";
 
 import type { Diagnostico } from "@/lib/api";
+import { sugerir, type TipoSugerencia } from "@/lib/autocompletado";
 import { LENGUAJE, configuracion, monarch } from "@/lib/lenguaje";
 
 loader.config({ paths: { vs: "/monaco/vs" } });
@@ -34,11 +35,38 @@ type Props = {
   minimapa?: boolean;
 };
 
+function registrarAutocompletado(monaco: Monaco) {
+  const tipos: Record<TipoSugerencia, number> = {
+    palabra: monaco.languages.CompletionItemKind.Keyword,
+    funcion: monaco.languages.CompletionItemKind.Function,
+    plantilla: monaco.languages.CompletionItemKind.Snippet,
+    variable: monaco.languages.CompletionItemKind.Variable,
+  };
+  monaco.languages.registerCompletionItemProvider(LENGUAJE, {
+    provideCompletionItems(modelo: editor.ITextModel, posicion: { lineNumber: number; column: number }) {
+      const palabra = modelo.getWordUntilPosition(posicion);
+      const rango = { startLineNumber: posicion.lineNumber, endLineNumber: posicion.lineNumber, startColumn: palabra.startColumn, endColumn: palabra.endColumn };
+      const sugerencias = sugerir(modelo.getValue(), modelo.getOffsetAt(posicion)).map((s) => ({
+        label: s.etiqueta,
+        kind: tipos[s.tipo],
+        insertText: s.insertar,
+        insertTextRules: s.plantilla ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet : undefined,
+        detail: s.detalle,
+        documentation: s.documentacion,
+        sortText: `${s.orden}${s.etiqueta}`,
+        range: rango,
+      }));
+      return { suggestions: sugerencias };
+    },
+  });
+}
+
 function registrarLenguaje(monaco: Monaco) {
   if (!monaco.languages.getLanguages().some((l: { id: string }) => l.id === LENGUAJE)) {
     monaco.languages.register({ id: LENGUAJE });
     monaco.languages.setMonarchTokensProvider(LENGUAJE, monarch);
     monaco.languages.setLanguageConfiguration(LENGUAJE, configuracion);
+    registrarAutocompletado(monaco);
   }
   monaco.editor.defineTheme("cartel", {
     base: "vs-dark",
@@ -103,7 +131,13 @@ const OPCIONES: editor.IStandaloneEditorConstructionOptions = {
   matchBrackets: "near",
   automaticLayout: true,
   wordBasedSuggestions: "off",
-  quickSuggestions: false,
+  // Sugerencias mientras se escribe (no dentro de cadenas ni comentarios); Ctrl+Espacio las abre a mano.
+  quickSuggestions: { other: true, comments: false, strings: false },
+  // Dentro de una plantilla (entre sus casillas) también se sugiere: si no, imprimir no aparece dentro de un SI recién creado.
+  suggest: { showWords: false, preview: true, snippetsPreventQuickSuggestions: false },
+  tabCompletion: "on",
+  // Escribir " sobre una casilla seleccionada (imprimir(valor)) la reemplaza; con autoSurround la envolvía y dejaba "ok"".
+  autoSurround: "brackets",
   fixedOverflowWidgets: true,
   overviewRulerBorder: false,
   hideCursorInOverviewRuler: true,

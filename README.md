@@ -167,6 +167,7 @@ El Editor funciona como un IDE pequeño dentro del navegador:
 
 - **Explorador** (Ctrl + B lo muestra u oculta): árbol de carpetas y archivos `.hua`. Puedes crear, renombrar (F2), eliminar (Supr, con confirmación), mover arrastrando y usar el menú del clic derecho, o el botón `⋯` en pantallas táctiles. Se recorre con las flechas.
 - **Pestañas**: cada archivo abierto conserva su propio historial de deshacer, su cursor y su desplazamiento. **Ejecutar** compila el archivo activo, y la terminal muestra su ruta.
+- **Autocompletado** (aparece al escribir; Ctrl + Espacio lo abre a mano): las variables que el programa ya asignó, `imprimir`, `registrar` y `raiz`, y plantillas de `programa`, `SI`, `SI SINO`, `SINO` y `MIENTRAS` cuyas casillas se recorren con Tab. Escribir `si` en minúscula ofrece `SI` en mayúscula, que es la única forma válida. No sugiere nada dentro de cadenas ni comentarios. La lógica está en `frontend/src/lib/autocompletado.ts`.
 - **Importar**: archivos `.hua` sueltos o una carpeta completa, con el botón o arrastrando. Las subcarpetas se conservan, lo que no es `.hua` se ignora y un nombre repetido se guarda como `nombre-2.hua`, así que nunca se sobrescribe nada.
 - **Descargar**: un archivo `.hua` o todo el proyecto como `.zip`, con la misma estructura de carpetas.
 - Límites: 300 elementos, 8 niveles de carpetas y 20 000 caracteres por archivo, el mismo máximo que acepta el backend.
