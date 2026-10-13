@@ -16,16 +16,17 @@ export function textoDe(nodo: unknown): string {
   switch (nodo.tipo) {
     case "Numero":
       return String(nodo.valor);
-    case "Texto":
+    case "Cadena":
       return `"${nodo.valor}"`;
     case "Variable":
       return String(nodo.nombre);
-    case "Negativo": {
-      const interno = nodo.expresion;
-      return ES_NODO(interno) && interno.tipo === "OperacionBinaria" ? `-(${textoDe(interno)})` : `-${textoDe(interno)}`;
+    case "OperacionUnaria": {
+      const interno = nodo.operando;
+      const conParentesis = ES_NODO(interno) && interno.tipo === "OperacionBinaria";
+      return conParentesis ? `${nodo.operador}(${textoDe(interno)})` : `${nodo.operador}${textoDe(interno)}`;
     }
-    case "Raiz":
-      return `raiz(${textoDe(nodo.expresion)})`;
+    case "LlamadaFuncion":
+      return `${nodo.nombre}(${(nodo.argumentos as unknown[]).map(textoDe).join(", ")})`;
     case "Comparacion":
       return `${textoDe(nodo.izquierda)} ${nodo.operador} ${textoDe(nodo.derecha)}`;
     case "OperacionBinaria": {
@@ -51,56 +52,43 @@ export function textoDe(nodo: unknown): string {
 
 export type Familia = "programa" | "control" | "sentencia" | "operador" | "hoja" | "lista";
 
+/** Una fila de la tarjeta: un atributo del nodo (operador = "+") o un detalle suelto. */
+export type Fila = { clave?: string; valor: string };
+
 export type NodoVisual = {
   clave: string;
   etiqueta: string;
-  detalle?: string;
+  filas: Fila[];
   familia: Familia;
   linea?: number;
   hijos: NodoVisual[];
-  /** Nombre del campo del padre (izquierda, condición…), visible sobre la arista. */
+  /** Nombre del atributo del padre que guarda este nodo (izquierda, condicion…), escrito sobre la arista. */
   rol?: string;
+  /** Cuántos nodos quedan escondidos cuando la rama está plegada. */
+  ocultos?: number;
 };
 
-const LISTAS: Record<string, string> = {
-  sentencias: "sentencias",
-  bloque: "bloque",
-  bloque_si: "entonces",
-  bloque_sino: "sino",
-  argumentos: "argumentos",
-};
+const ATRIBUTOS = ["nombre", "operador", "valor"];
+const ORDEN_HIJOS = ["variable", "condicion", "izquierda", "operando", "expresion", "derecha", "argumentos", "cuerpo", "cuerpo_si", "cuerpo_sino", "sentencias"];
 
-function familiaDe(tipo: string): Familia {
+export function familiaDe(tipo: string): Familia {
   if (tipo === "Programa") return "programa";
-  if (tipo === "Si" || tipo === "Mientras") return "control";
+  if (tipo === "SentenciaSi" || tipo === "SentenciaMientras") return "control";
   if (tipo === "Asignacion" || tipo === "Imprimir" || tipo === "Registrar") return "sentencia";
-  if (tipo === "OperacionBinaria" || tipo === "Comparacion" || tipo === "Negativo" || tipo === "Raiz") return "operador";
+  if (tipo === "OperacionBinaria" || tipo === "Comparacion" || tipo === "OperacionUnaria" || tipo === "LlamadaFuncion") return "operador";
   return "hoja";
 }
 
-function detalleDe(nodo: NodoAST): string | undefined {
-  switch (nodo.tipo) {
-    case "Asignacion":
-      return String(nodo.nombre);
-    case "OperacionBinaria":
-    case "Comparacion":
-      return String(nodo.operador);
-    case "Numero":
-      return String(nodo.valor);
-    case "Texto":
-      return `"${nodo.valor}"`;
-    case "Variable":
-      return String(nodo.nombre);
-    default:
-      return undefined;
-  }
+function formatoAtributo(nodo: NodoAST, campo: string) {
+  const valor = nodo[campo];
+  return nodo.tipo === "Cadena" || campo === "operador" ? JSON.stringify(valor) : String(valor);
 }
 
-const ORDEN_CAMPOS = ["condicion", "expresion", "izquierda", "derecha", "sentencias", "bloque", "bloque_si", "bloque_sino", "argumentos"];
-
+/** Cada nodo del AST es una tarjeta con su clase y sus atributos; cada atributo que guarda nodos es una arista. */
 export function aVisual(nodo: NodoAST, clave = "r", rol?: string): NodoVisual {
+  const filas: Fila[] = ATRIBUTOS.filter((campo) => campo in nodo).map((campo) => ({ clave: campo, valor: formatoAtributo(nodo, campo) }));
   const hijos: NodoVisual[] = [];
-  for (const campo of ORDEN_CAMPOS) {
+  for (const campo of ORDEN_HIJOS) {
     const valor = nodo[campo];
     if (valor === undefined || valor === null) continue;
     if (Array.isArray(valor)) {
@@ -108,13 +96,29 @@ export function aVisual(nodo: NodoAST, clave = "r", rol?: string): NodoVisual {
       if (nodo.tipo === "Programa") {
         hijos.push(...lista);
       } else {
-        hijos.push({ clave: `${clave}.${campo}`, etiqueta: LISTAS[campo] ?? campo, familia: "lista", hijos: lista, rol: undefined });
+        const vacia = lista.length === 0 ? [{ valor: "vacío" }] : [];
+        hijos.push({ clave: `${clave}.${campo}`, etiqueta: campo, filas: vacia, familia: "lista", hijos: lista });
       }
     } else if (ES_NODO(valor)) {
-      hijos.push(aVisual(valor, `${clave}.${campo}`, campo === "izquierda" ? "izq" : campo === "derecha" ? "der" : campo === "condicion" ? "cond" : undefined));
+      hijos.push(aVisual(valor, `${clave}.${campo}`, campo));
     }
   }
-  return { clave, etiqueta: nodo.tipo, detalle: detalleDe(nodo), familia: familiaDe(nodo.tipo), linea: nodo.linea, hijos, rol };
+  return { clave, etiqueta: nodo.tipo, filas, familia: familiaDe(nodo.tipo), linea: nodo.linea, hijos, rol };
+}
+
+export function contarNodos(n: NodoVisual): number {
+  return 1 + n.hijos.reduce((suma, h) => suma + contarNodos(h), 0);
+}
+
+/** Copia del árbol sin los hijos de las ramas plegadas; cada rama plegada recuerda cuántos nodos esconde. */
+export function plegar(n: NodoVisual, plegados: ReadonlySet<string>): NodoVisual {
+  if (plegados.has(n.clave) && n.hijos.length > 0) return { ...n, hijos: [], ocultos: contarNodos(n) - 1 };
+  return { ...n, hijos: n.hijos.map((h) => plegar(h, plegados)) };
+}
+
+/** Las ramas que se pliegan con «Contraer»: las sentencias del programa que tienen hijos. */
+export function ramasPrincipales(raiz: NodoVisual): string[] {
+  return raiz.hijos.filter((h) => h.hijos.length > 0).map((h) => h.clave);
 }
 
 /* ---------- Árbol de derivación (árbol sintáctico concreto) ---------- */
@@ -140,42 +144,57 @@ export function derivacionAVisual(nodo: NodoDerivacion, clave = "d"): NodoVisual
   return {
     clave,
     etiqueta: nodo.simbolo,
-    detalle,
+    filas: detalle ? [{ valor: detalle }] : [],
     familia,
     linea: nodo.linea ?? undefined,
     hijos: nodo.hijos.map((h, i) => derivacionAVisual(h, `${clave}.${i}`)),
   };
 }
 
-export type Colocado = NodoVisual & { x: number; y: number; ancho: number; padre?: Colocado };
+export type Colocado = NodoVisual & { x: number; y: number; ancho: number; alto: number; profundidad: number; padre?: Colocado };
 
-export const ALTO_NODO = 44;
-const SEPARACION_X = 18;
-const SEPARACION_Y = 70;
+export const ALTO_CABECERA = 28;
+export const ALTO_FILA = 18;
+const SEPARACION_X = 22;
+const SEPARACION_Y = 64;
 
-export function anchoNodo(n: NodoVisual) {
-  const texto = Math.max(n.etiqueta.length * 8.2, (n.detalle?.length ?? 0) * 8.6);
-  return Math.max(72, Math.round(texto + 26));
+function textoFila(f: Fila) {
+  return f.clave ? `${f.clave} = ${f.valor}` : f.valor;
 }
 
-/** Disposición en dos pasadas: se mide el ancho de cada subárbol y luego se centra cada padre sobre sus hijos. */
+export function anchoNodo(n: NodoVisual) {
+  const letras = Math.max(n.etiqueta.length, ...n.filas.map((f) => Math.min(textoFila(f).length, 24)));
+  return Math.max(76, Math.round(letras * 8.2 + 28));
+}
+
+export function altoNodo(n: NodoVisual) {
+  return n.filas.length ? ALTO_CABECERA + n.filas.length * ALTO_FILA + 8 : ALTO_CABECERA + 4;
+}
+
+/**
+ * Disposición en dos pasadas: se mide el ancho de cada subárbol y luego se centra cada padre sobre sus hijos.
+ * Las tarjetas miden distinto según sus atributos: cada nivel toma la altura de su tarjeta más alta.
+ */
 export function colocarArbol(raiz: NodoVisual) {
   const colocados: Colocado[] = [];
   const anchos = new Map<NodoVisual, number>();
-  let profundidadMax = 0;
+  const altosNivel: number[] = [];
 
-  const medir = (n: NodoVisual): number => {
+  const medir = (n: NodoVisual, profundidad: number): number => {
+    altosNivel[profundidad] = Math.max(altosNivel[profundidad] ?? 0, altoNodo(n));
     const propio = anchoNodo(n);
-    const hijos = n.hijos.reduce((suma, h) => suma + medir(h), 0) + Math.max(0, n.hijos.length - 1) * SEPARACION_X;
+    const hijos = n.hijos.reduce((suma, h) => suma + medir(h, profundidad + 1), 0) + Math.max(0, n.hijos.length - 1) * SEPARACION_X;
     const total = Math.max(propio, hijos);
     anchos.set(n, total);
     return total;
   };
 
+  const ancho = medir(raiz, 0);
+  const yNivel = altosNivel.reduce<number[]>((ys, _, i) => [...ys, i === 0 ? 0 : ys[i - 1] + altosNivel[i - 1] + SEPARACION_Y], []);
+
   const colocar = (n: NodoVisual, izquierda: number, profundidad: number, padre?: Colocado) => {
-    profundidadMax = Math.max(profundidadMax, profundidad);
     const total = anchos.get(n)!;
-    const nodo: Colocado = { ...n, x: izquierda + total / 2, y: profundidad * (ALTO_NODO + SEPARACION_Y), ancho: anchoNodo(n), padre };
+    const nodo: Colocado = { ...n, x: izquierda + total / 2, y: yNivel[profundidad], ancho: anchoNodo(n), alto: altoNodo(n), profundidad, padre };
     colocados.push(nodo);
     const anchoHijos = n.hijos.reduce((suma, h) => suma + anchos.get(h)!, 0) + Math.max(0, n.hijos.length - 1) * SEPARACION_X;
     let cursor = izquierda + (total - anchoHijos) / 2;
@@ -185,9 +204,9 @@ export function colocarArbol(raiz: NodoVisual) {
     }
   };
 
-  const ancho = medir(raiz);
   colocar(raiz, 0, 0);
-  return { nodos: colocados, ancho, alto: profundidadMax * (ALTO_NODO + SEPARACION_Y) + ALTO_NODO };
+  const ultimo = altosNivel.length - 1;
+  return { nodos: colocados, ancho, alto: yNivel[ultimo] + altosNivel[ultimo] + 12 };
 }
 
 /* ---------- Diagrama de flujo ---------- */
@@ -203,7 +222,7 @@ export function aFlujo(sentencias: unknown[]): PasoFlujo[] {
   return sentencias.filter(ES_NODO).map((s): PasoFlujo => {
     switch (s.tipo) {
       case "Asignacion":
-        return { tipo: "simple", forma: "proceso", texto: `${s.nombre} = ${textoDe(s.expresion)}`, linea: s.linea };
+        return { tipo: "simple", forma: "proceso", texto: `${textoDe(s.variable)} = ${textoDe(s.expresion)}`, linea: s.linea };
       case "Imprimir":
         return { tipo: "simple", forma: "salida", texto: `imprimir ${textoDe(s.expresion)}`, linea: s.linea };
       case "Registrar":
@@ -213,16 +232,16 @@ export function aFlujo(sentencias: unknown[]): PasoFlujo[] {
           texto: `registrar(${(s.argumentos as unknown[]).map(textoDe).join(", ")})`,
           linea: s.linea,
         };
-      case "Si":
+      case "SentenciaSi":
         return {
           tipo: "si",
           condicion: textoDe(s.condicion),
           linea: s.linea,
-          entonces: aFlujo(s.bloque_si as unknown[]),
-          sino: s.bloque_sino ? aFlujo(s.bloque_sino as unknown[]) : null,
+          entonces: aFlujo(s.cuerpo_si as unknown[]),
+          sino: s.cuerpo_sino ? aFlujo(s.cuerpo_sino as unknown[]) : null,
         };
-      case "Mientras":
-        return { tipo: "mientras", condicion: textoDe(s.condicion), linea: s.linea, cuerpo: aFlujo(s.bloque as unknown[]) };
+      case "SentenciaMientras":
+        return { tipo: "mientras", condicion: textoDe(s.condicion), linea: s.linea, cuerpo: aFlujo(s.cuerpo as unknown[]) };
       default:
         return { tipo: "simple", forma: "proceso", texto: s.tipo, linea: s.linea };
     }

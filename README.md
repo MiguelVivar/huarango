@@ -26,14 +26,14 @@ backend/
     ├── modelos/                  el compilador; no sabe nada de HTTP
     │   ├── lexer.py              análisis léxico (PLY lex)
     │   ├── parser.py             análisis sintáctico LALR(1) (PLY yacc), traza y recuperación de errores
-    │   ├── arbol.py              nodos del AST
+    │   ├── arbol.py              clases de los nodos del AST (Sesión 6)
     │   ├── interprete.py         análisis semántico y ejecución
     │   ├── simbolos.py           tabla de símbolos
     │   ├── errores.py            diagnósticos con línea y columna
     │   └── gramatica.py          describe la gramática leída de PLY
     ├── vistas/                   la forma JSON que entra y que sale
     │   ├── esquemas.py           solicitud de /api/ejecutar
-    │   └── respuesta.py          tokens, AST, variables y diagnósticos como diccionarios
+    │   └── respuesta.py          tokens, AST (JSON y texto print_ast), variables y diagnósticos
     └── controladores/
         ├── compilacion.py        léxico → sintáctico → ejecución
         └── api.py                rutas /api/salud, /api/gramatica, /api/ejecutar
@@ -183,6 +183,7 @@ La lógica del árbol está en `frontend/src/lib/espacio.ts`, como funciones pur
   "registros": [],
   "variables": {"promedio": {"tipo": "decimal", "valor": 15.5}},
   "arbol": {"tipo": "Programa", "linea": 1, "columna": 1, "sentencias": [...]},
+  "arbol_texto": "ÁRBOL DE SINTAXIS ABSTRACTA:\nPrograma\n  Asignacion\n    Variable(continuar)\n ...",
   "tokens": [{"tipo": "INICIO", "valor": "INICIO", "linea": 1, "columna": 1}],
   "simbolos": [{"nombre": "promedio", "linea": 8, "columna": 5, "apariciones": 2, "lineas": [8, 9]}],
   "traza": null,

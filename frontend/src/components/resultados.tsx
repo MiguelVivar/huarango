@@ -10,7 +10,7 @@ import Terminal from "@/components/terminal";
 
 const Diagramas = dynamic(() => import("@/components/diagramas"), { ssr: false });
 
-type Pestana = "salida" | "variables" | "registros" | "tokens" | "simbolos" | "traza" | "derivacion" | "arbol" | "flujo";
+type Pestana = "salida" | "variables" | "registros" | "tokens" | "simbolos" | "traza" | "derivacion" | "arbol" | "texto" | "flujo";
 const NOMBRES: Record<Pestana, string> = {
   salida: "Salida",
   variables: "Variables",
@@ -20,9 +20,10 @@ const NOMBRES: Record<Pestana, string> = {
   traza: "Traza LALR",
   derivacion: "Derivación",
   arbol: "Árbol",
+  texto: "AST texto",
   flujo: "Flujo",
 };
-const DIAGRAMAS: Pestana[] = ["derivacion", "arbol", "flujo"];
+const DIAGRAMAS: Pestana[] = ["derivacion", "arbol", "texto", "flujo"];
 // Cabecera fija al desplazar: fondo opaco y línea inferior dibujada con sombra, que sí acompaña al th pegado.
 const CABECERA =
   "etiqueta sticky top-0 z-10 border-b-2 border-papel bg-tinta pt-1 pb-2 pr-3 text-left text-[0.8125rem] text-humo-claro";
@@ -41,7 +42,7 @@ type Props = {
 
 export default function Resultados({ respuesta, errorConexion, ejecutando, mensajeLogro, archivo, conDiagramas = false, alSaltar }: Props) {
   const PESTANAS: Pestana[] = conDiagramas
-    ? ["salida", "variables", "registros", "tokens", "simbolos", "traza", "derivacion", "arbol", "flujo"]
+    ? ["salida", "variables", "registros", "tokens", "simbolos", "traza", "derivacion", "arbol", "texto", "flujo"]
     : ["salida", "variables", "registros", "tokens"];
   const [pestana, setPestana] = useState<Pestana>("salida");
   const cantidades: Record<Pestana, number> = {
@@ -53,6 +54,7 @@ export default function Resultados({ respuesta, errorConexion, ejecutando, mensa
     traza: respuesta?.traza?.pasos.length ?? 0,
     derivacion: 0,
     arbol: 0,
+    texto: 0,
     flujo: 0,
   };
   const esDiagrama = DIAGRAMAS.includes(pestana);
@@ -130,9 +132,10 @@ export default function Resultados({ respuesta, errorConexion, ejecutando, mensa
         {esDiagrama && (
           <Diagramas
             arbol={respuesta?.arbol ?? null}
+            arbolTexto={respuesta?.arbol_texto ?? null}
             derivacion={respuesta?.derivacion ?? null}
             motivoSinDerivacion={respuesta?.traza?.motivo}
-            vista={pestana as "derivacion" | "arbol" | "flujo"}
+            vista={pestana as "derivacion" | "arbol" | "texto" | "flujo"}
             alSaltar={alSaltar ?? (() => {})}
           />
         )}

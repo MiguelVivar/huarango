@@ -49,6 +49,7 @@ def ejecutar_codigo(texto, limites=None, trazar=False):
     # 3. Ejecución (incluye los errores semánticos)
     programa = sintactico.programa
     respuesta['arbol'] = vista.nodo(programa)
+    respuesta['arbol_texto'] = vista.arbol_texto(programa)
     respuesta['etapa'] = 'ejecucion'
     interprete = Interprete(limites or Limites())
     try:

@@ -193,8 +193,8 @@ type NodoArbol = { tipo: string; detalle?: string; hijos?: NodoArbol[] };
 
 const ARBOL: NodoArbol = {
   tipo: "Asignacion",
-  detalle: "promedio",
   hijos: [
+    { tipo: "Variable", detalle: "promedio" },
     {
       tipo: "OperacionBinaria",
       detalle: "/",
@@ -226,6 +226,54 @@ const ARBOL: NodoArbol = {
     },
   ],
 };
+
+const CLASES_AST = `class Numero(Nodo):
+    def __init__(self, valor):
+        self.valor = valor
+
+
+class Variable(Nodo):
+    def __init__(self, nombre):
+        self.nombre = nombre
+
+
+class OperacionBinaria(Nodo):
+    def __init__(self, izquierda, operador, derecha):
+        self.izquierda = izquierda
+        self.operador = operador
+        self.derecha = derecha
+
+
+class Asignacion(Nodo):
+    def __init__(self, variable, expresion):
+        self.variable = variable
+        self.expresion = expresion`;
+
+const REGLA_AST = `def p_expresion_binaria(p):
+    '''expresion : expresion SUMA expresion
+                 | expresion RESTA expresion
+                 ...'''
+    p[0] = arbol.OperacionBinaria(p[1], p[2], p[3])
+    ubicar(p[0], p, 2)
+
+
+def p_expresion_agrupada(p):
+    '''expresion : PARENTESIS_IZQ expresion PARENTESIS_DER'''
+    p[0] = p[2]`;
+
+const TEXTO_AST = `ÁRBOL DE SINTAXIS ABSTRACTA:
+Programa
+  Asignacion
+    Variable(promedio)
+    OperacionBinaria(/)
+      OperacionBinaria(+)
+        OperacionBinaria(+)
+          OperacionBinaria(+)
+            Variable(nota1)
+            Variable(nota2)
+          Variable(parcial)
+        Variable(final)
+      Numero(4)`;
 
 function Rama({ nodo }: { nodo: NodoArbol }) {
   const color = nodo.tipo === "Variable" ? "text-tinta" : nodo.tipo === "Numero" ? "text-[#0077A8]" : "text-[#C2005F]";
@@ -633,7 +681,7 @@ export default function Docs() {
               monoCols={[]}
               filas={[
                 ["Qué es", "El árbol sintáctico concreto: una rama por cada regla aplicada.", "Solo la estructura que importa para ejecutar."],
-                ["Nodos internos", "No terminales (expresion, sentencia, sentencias…)", "Construcciones del lenguaje (Asignacion, Si, OperacionBinaria…)"],
+                ["Nodos internos", "No terminales (expresion, sentencia, sentencias…)", "Objetos de las clases de arbol.py (Asignacion, SentenciaSi, OperacionBinaria…)"],
                 ["Hojas", "Todos los tokens, incluidos ;, ( ) y { }", "Valores y nombres de variables"],
                 ["Se obtiene", "De las reducciones de la traza LALR", "De las acciones p[0] = … de cada regla"],
               ]}
@@ -656,6 +704,24 @@ export default function Docs() {
                 <Rama nodo={ARBOL} />
               </ul>
             </div>
+            <p>
+              Como en la Sesión 6, cada tipo de nodo es una <strong>clase</strong> con su propio <Mono>__init__</Mono> en{" "}
+              <Mono>huarango/modelos/arbol.py</Mono>. Un nodo guarda sus datos (el valor de un <Mono>Numero</Mono>, el nombre de
+              una <Mono>Variable</Mono>, el operador de una <Mono>OperacionBinaria</Mono>) y a sus nodos hijos:
+            </p>
+            <pre className="overflow-x-auto bg-tinta-2 px-5 py-4 font-codigo text-[0.875rem] leading-relaxed text-papel">{CLASES_AST}</pre>
+            <p>
+              Cada regla de PLY crea un nodo: <Mono>p[1]</Mono> es el lado izquierdo, <Mono>p[2]</Mono> el operador y{" "}
+              <Mono>p[3]</Mono> el lado derecho. Los paréntesis no crean nodo: la regla devuelve la expresión de adentro.{" "}
+              <Mono>ubicar</Mono> guarda la línea y la columna del token para que los errores y el editor sepan dónde está el
+              nodo.
+            </p>
+            <pre className="overflow-x-auto bg-tinta-2 px-5 py-4 font-codigo text-[0.875rem] leading-relaxed text-papel">{REGLA_AST}</pre>
+            <p>
+              El backend también recorre el árbol como <Mono>print_ast</Mono>: un <Mono>isinstance</Mono> por clase y dos
+              espacios más de sangría por cada nivel. La pestaña <strong>AST texto</strong> del editor muestra esa salida:
+            </p>
+            <pre className="overflow-x-auto bg-tinta-2 px-5 py-4 font-codigo text-[0.875rem] leading-relaxed text-papel">{TEXTO_AST}</pre>
           </Portada>
 
           <Portada id="interprete" tinta="verde" fase="Extra · fases 3 y 4" titulo="El intérprete">
@@ -788,7 +854,8 @@ export default function Docs() {
   "variables": {"promedio": {"tipo": "decimal", "valor": 15.5}},
   "tokens": [{"tipo": "INICIO", "valor": "INICIO", "linea": 1, "columna": 1}],
   "simbolos": [{"nombre": "promedio", "linea": 8, "columna": 5, "apariciones": 2, "lineas": [8, 9]}],
-  "arbol": {"tipo": "Programa", "sentencias": [...]},
+  "arbol": {"tipo": "Programa", "linea": 1, "columna": 1, "sentencias": [...]},
+  "arbol_texto": "ÁRBOL DE SINTAXIS ABSTRACTA:\\nPrograma\\n  Asignacion\\n ...",
   "traza": {"pasos": [{"estado": 0, "estados": [0], "simbolos": [], "entrada": ["INICIO", ...],
                        "accion": "desplazar", "ir_a": 2}, ...], "completa": true, "motivo": null},
   "derivacion": {"simbolo": "programa", "terminal": false, "regla": 1, "hijos": [...]},

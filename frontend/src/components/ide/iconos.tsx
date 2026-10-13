@@ -56,6 +56,12 @@ export const IconoArbol = (p: P) => (
   </Base>
 );
 
+export const IconoTextoArbol = (p: P) => (
+  <Base {...p}>
+    <path d="M1.5 2.5h6M4.5 6.5h7M4.5 10.5h6M7.5 14.5h7M2.5 2.5v4h2M5.5 6.5v8h2" />
+  </Base>
+);
+
 export const IconoFlujo = (p: P) => (
   <Base {...p}>
     <path d="M4.5 1.5h7v3h-7zM8 4.5v2M8 6.5l3.5 3L8 12.5l-3.5-3zM8 12.5v2" />
