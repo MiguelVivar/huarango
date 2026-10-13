@@ -15,6 +15,7 @@ import hashlib
 import html
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -65,6 +66,13 @@ class HuarangoLexer(RegexLexer):
 
 
 # (id, ruta, desde, hasta, líneas resaltadas, texto que debe estar en la línea inicial)
+P = "backend/huarango/modelos/parser.py"
+R = "backend/huarango/vistas/respuesta.py"
+AUTO = "frontend/src/lib/autocompletado.ts"
+EDITOR = "frontend/src/components/editor-codigo.tsx"
+A = "backend/huarango/modelos/arbol.py"
+INT = "backend/huarango/modelos/interprete.py"
+LEX = "backend/huarango/modelos/lexer.py"
 FRAGMENTOS = [
     ("ejemplo-a", "ejemplos/01-aprobado.hua", 1, 14, [3, 5, 12, 14], "INICIO"),
     ("ejemplo-b", "ejemplos/01-aprobado.hua", 15, 29, [16, 20, 22, 26, 29], ""),
@@ -73,61 +81,57 @@ FRAGMENTOS = [
         "compilacion-ejecucion",
         "backend/huarango/controladores/compilacion.py",
         50,
-        65,
-        [53, 55, 57, 62, 64],
+        66,
+        [51, 52, 54, 56, 58, 63, 65],
         "programa = sintactico.programa",
     ),
-    ("lexer-reservadas", "backend/huarango/modelos/lexer.py", 7, 19, [14, 15], "# 1. PALABRAS"),
-    ("lexer-tokens", "backend/huarango/modelos/lexer.py", 21, 28, [22, 28], "# 2. TOKENS"),
-    ("lexer-operadores", "backend/huarango/modelos/lexer.py", 30, 45, [31, 37, 44], "# 3. OPERADORES"),
-    ("lexer-dos-caracteres", "backend/huarango/modelos/lexer.py", 48, 61, [49, 50, 51], "# 4. OPERADORES"),
-    ("lexer-numeros", "backend/huarango/modelos/lexer.py", 118, 129, [120, 121, 127, 128], "# 7. NÚMERO"),
-    ("lexer-identificador", "backend/huarango/modelos/lexer.py", 155, 166, [157, 158, 159], "# 10."),
-    ("lexer-ignorar", "backend/huarango/modelos/lexer.py", 169, 176, [170, 176], "# 11."),
-    ("lexer-construir", "backend/huarango/modelos/lexer.py", 208, 216, [209, 213, 215], "# 14."),
-    ("lexer-error", "backend/huarango/modelos/lexer.py", 180, 195, [180, 193, 194, 195], "def t_error"),
+    ("lexer-reservadas", LEX, 7, 19, [14, 15], "# 1. PALABRAS"),
+    ("lexer-tokens", LEX, 21, 28, [22, 28], "# 2. TOKENS"),
+    ("lexer-operadores", LEX, 30, 45, [31, 37, 44], "# 3. OPERADORES"),
+    ("lexer-dos-caracteres", LEX, 48, 61, [49, 50, 51], "# 4. OPERADORES"),
+    ("lexer-numeros", LEX, 118, 129, [120, 121, 127, 128], "# 7. NÚMERO"),
+    ("lexer-identificador", LEX, 155, 166, [157, 158, 159], "# 10."),
+    ("lexer-ignorar", LEX, 169, 176, [170, 176], "# 11."),
+    ("lexer-construir", LEX, 208, 216, [209, 213, 215], "# 14."),
+    ("lexer-error", LEX, 180, 195, [180, 193, 194, 195], "def t_error"),
     ("simbolos", "backend/huarango/modelos/simbolos.py", 4, 19, [11, 16, 17], "def tabla_de_simbolos"),
-    ("parser-precedencia", "backend/huarango/modelos/parser.py", 17, 25, [19, 20, 21, 22], "# 1. PRECEDENCIA"),
-    ("parser-programa", "backend/huarango/modelos/parser.py", 45, 59, [47, 52, 53, 58], "# 2. PROGRAMA"),
-    ("parser-sentencias", "backend/huarango/modelos/parser.py", 62, 79, [63, 73, 74, 78], "def p_sentencia"),
-    ("parser-control", "backend/huarango/modelos/parser.py", 99, 108, [100, 101, 107], "def p_si"),
-    ("parser-bloque", "backend/huarango/modelos/parser.py", 130, 132, [131], "def p_bloque"),
-    ("parser-condicion", "backend/huarango/modelos/parser.py", 135, 143, [141, 143], "# 4. CONDICIONES"),
-    ("parser-expresiones", "backend/huarango/modelos/parser.py", 146, 160, [148, 150, 155, 159], "# 5. EXPRESIONES"),
-    ("parser-hojas", "backend/huarango/modelos/parser.py", 168, 186, [169, 170, 176, 186], "def p_expresion_agrupada"),
-    ("parser-pista", "backend/huarango/modelos/parser.py", 286, 297, [290, 291], "if anterior is None"),
-    (
-        "parser-recuperacion",
-        "backend/huarango/modelos/parser.py",
-        335,
-        344,
-        [335, 339, 342, 343, 344],
-        "# Recuperación",
-    ),
-    ("parser-analizar", "backend/huarango/modelos/parser.py", 484, 496, [485, 490, 496], "global contexto"),
-    ("arbol-sentencias", "backend/huarango/modelos/arbol.py", 4, 18, [5, 6, 7, 11, 16], "@dataclass"),
-    ("arbol-control", "backend/huarango/modelos/arbol.py", 31, 48, [32, 39, 45], "@dataclass"),
-    ("interprete-limites", "backend/huarango/modelos/interprete.py", 9, 16, [11, 12], "@dataclass"),
-    ("interprete-paso", "backend/huarango/modelos/interprete.py", 55, 61, [57, 60], "def contar_paso"),
-    ("interprete-sentencias", "backend/huarango/modelos/interprete.py", 63, 76, [66, 67, 70, 76], "# 1. SENTENCIAS"),
-    (
-        "interprete-control",
-        "backend/huarango/modelos/interprete.py",
-        94,
-        103,
-        [95, 96, 98, 101, 102],
-        "def ejecutar_si",
-    ),
-    ("interprete-evaluar", "backend/huarango/modelos/interprete.py", 106, 122, [108, 112, 121, 122], "def evaluar"),
-    ("interprete-operar", "backend/huarango/modelos/interprete.py", 130, 145, [131, 132, 137, 143, 144], "def operar"),
-    ("interprete-comparar", "backend/huarango/modelos/interprete.py", 174, 188, [177, 181, 186], "def comparar"),
+    ("parser-precedencia", P, 17, 25, [19, 20, 21, 22], "# 1. PRECEDENCIA"),
+    ("parser-programa", P, 50, 65, [52, 53, 54, 58, 60, 64], "# 2. PROGRAMA"),
+    ("parser-sentencias", P, 68, 89, [69, 79, 80, 82, 87, 88], "def p_sentencia"),
+    ("parser-asignacion", P, 77, 83, [79, 80, 82], "# 3. SENTENCIAS"),
+    ("parser-control", P, 110, 121, [111, 112, 113, 114, 120], "def p_si"),
+    ("parser-bloque", P, 143, 145, [144, 145], "def p_bloque"),
+    ("parser-condicion", P, 148, 157, [150, 155, 156], "# 4. CONDICIONES"),
+    ("parser-expresiones", P, 160, 176, [161, 162, 169, 170, 174, 175], "# 5. EXPRESIONES"),
+    ("parser-hojas", P, 185, 206, [186, 187, 193, 199, 205], "def p_expresion_agrupada"),
+    ("parser-pista", P, 306, 317, [310, 311], "if anterior is None"),
+    ("parser-recuperacion", P, 355, 364, [355, 359, 362, 363, 364], "# Recuperación"),
+    ("parser-analizar", P, 504, 516, [505, 510, 516], "global contexto"),
+    # El AST: clases con __init__ propio, como en la Sesión 6.
+    ("arbol-nodo", A, 4, 20, [4, 6, 7, 11, 12, 17, 18], "class Nodo"),
+    ("arbol-control", A, 33, 43, [33, 34, 40, 41], "class SentenciaSi"),
+    ("arbol-hojas", A, 46, 59, [47, 48, 57, 58], "# 3. EXPRESIONES"),
+    ("arbol-binaria", A, 62, 72, [62, 63, 64, 65, 66, 69, 70], "class OperacionBinaria"),
+    ("arbol-comparacion", A, 75, 85, [75, 76, 82, 83], "class Comparacion"),
+    ("respuesta-arbol-texto", R, 39, 58, [39, 41, 46, 47, 49, 54, 55], "def arbol_texto"),
+    ("respuesta-recorrer", R, 73, 85, [73, 74, 79, 80, 81, 82], "elif isinstance(nodo, arbol.Numero)"),
+    ("respuesta-nodo", R, 26, 36, [28, 29, 30, 32, 35], "def nodo"),
+    ("interprete-limites", INT, 9, 16, [11, 12], "@dataclass"),
+    ("interprete-paso", INT, 55, 61, [57, 60], "def contar_paso"),
+    ("interprete-sentencias", INT, 63, 79, [66, 67, 70, 72, 76, 78], "# 1. SENTENCIAS"),
+    ("interprete-asignar", INT, 81, 88, [82, 85, 88], "def ejecutar_asignacion"),
+    ("interprete-control", INT, 106, 115, [107, 108, 110, 113, 114], "def ejecutar_si"),
+    ("interprete-evaluar", INT, 118, 134, [119, 120, 121, 124, 132, 134], "def evaluar"),
+    ("interprete-operar", INT, 142, 157, [143, 144, 146, 148, 155, 156], "def operar"),
+    ("interprete-comparar", INT, 186, 200, [189, 191, 193, 198], "def comparar"),
     ("errores", "backend/huarango/modelos/errores.py", 10, 26, [11, 19, 25], "@dataclass"),
     ("api-ejecutar", "backend/huarango/controladores/api.py", 27, 39, [27, 28, 30, 33, 39], "@rutas.post"),
     ("test-oficiales", "backend/tests/test_compilador.py", 56, 62, [57, 58, 59], "@pytest.mark.parametrize"),
-    # Interfaz: solo el código que conecta el navegador con el compilador.
-    ("front-api", "frontend/src/lib/api.ts", 79, 90, [79, 80, 81, 83, 89], "export async function ejecutar"),
+    # Interfaz: el código que conecta el navegador con el compilador y el autocompletado del editor.
+    ("front-api", "frontend/src/lib/api.ts", 81, 92, [81, 82, 83, 85, 91], "export async function ejecutar"),
     ("front-proxy", "frontend/src/app/api/ejecutar/route.ts", 1, 18, [1, 5, 8, 11, 16], "const BACKEND_URL"),
-    ("front-marcas", "frontend/src/components/editor-codigo.tsx", 267, 278, [267, 272, 273, 277], "const marcas"),
+    ("front-marcas", EDITOR, 301, 312, [301, 306, 307, 311], "const marcas"),
+    ("front-sugerir", AUTO, 87, 103, [90, 91, 97, 100, 102], "/** Las variables"),
 ]
 
 
@@ -283,13 +287,52 @@ def dibujar_arbol(nodo, prefijo="", ultimo=True, raiz=True, etiqueta=""):
     return lineas
 
 
-def terminal_ast():
-    programa = "INICIO\nx = (2 + 3) * 4;\nSI (x >= 11) { imprimir(x); }\nFIN"
-    respuesta = ejecutar_codigo(programa)
-    lineas = [f"programa = {programa!r}", "", "respuesta['arbol']:"]
-    lineas += dibujar_arbol(respuesta["arbol"])
-    lineas += ["", f"salida: {respuesta['salida']}"]
-    return "respuesta = ejecutar_codigo(programa)", lineas
+# Los ejemplos de la Sesión 6 (diapositivas 12 y 27); capturar_interfaz.mjs dibuja el mismo programa.
+PROGRAMA_SESION6 = "INICIO\nz = 4;\nx = 2 + (z - 1);\ny = 3 + 4 * 2;\nFIN\n"
+
+
+def terminal_ast_sesion6():
+    """Los dos ejemplos de la Sesión 6, 2 + (z - 1) y 3 + 4 * 2, con el print_ast del backend."""
+    respuesta = ejecutar_codigo(PROGRAMA_SESION6)
+    valores = {nombre: dato["valor"] for nombre, dato in respuesta["variables"].items()}
+    if valores != {"z": 4, "x": 5, "y": 11}:
+        raise RuntimeError(f"El programa de la Sesión 6 terminó con {valores}")
+    return "print(ejecutar_codigo(programa)['arbol_texto'])", respuesta["arbol_texto"].split("\n")
+
+
+def terminal_clases():
+    """El mismo nodo construido a mano (como en la Sesión 6) y por el parser al leer el programa."""
+    from huarango.modelos import arbol
+    from huarango.modelos.parser import analizar, lexemas
+    from huarango.vistas.respuesta import recorrer
+
+    def ast(nodo):
+        lineas = []
+        recorrer(nodo, lineas)
+        return lineas
+
+    nodo = arbol.OperacionBinaria(arbol.Numero(3), "+", arbol.Numero(4))
+    atributos = ", ".join(
+        f"'{k}': {type(v).__name__ + '(…)' if isinstance(v, arbol.Nodo) else repr(v)}" for k, v in vars(nodo).items()
+    )
+    fuente = "INICIO x = 3 + 4; FIN"
+    lista, _ = lexemas(fuente)
+    programa = analizar(fuente, lista).programa
+    expresion = programa.sentencias[0].expresion
+    return "Las clases de arbol.py: a mano y desde el parser", [
+        ">>> nodo = OperacionBinaria(Numero(3), '+', Numero(4))",
+        ">>> vars(nodo)",
+        "{" + atributos + "}",
+        ">>> recorrer(nodo)",
+        *ast(nodo),
+        "",
+        f">>> programa = analizar({fuente!r}, tokens).programa",
+        ">>> recorrer(programa)",
+        *ast(programa),
+        ">>> expresion = programa.sentencias[0].expresion",
+        ">>> type(expresion).__name__, expresion.operador",
+        repr((type(expresion).__name__, expresion.operador)),
+    ]
 
 
 def terminal_traza():
@@ -419,7 +462,8 @@ def terminal_http():
 TERMINALES = {
     "salida-tokens": terminal_tokens,
     "salida-simbolos": terminal_simbolos,
-    "salida-ast": terminal_ast,
+    "salida-ast-sesion6": terminal_ast_sesion6,
+    "salida-clases": terminal_clases,
     "salida-traza": terminal_traza,
     "salida-casos": terminal_casos,
     "salida-programas": terminal_programas,
@@ -467,6 +511,13 @@ def metricas(commit):
         "conflictos_resueltos_por_precedencia": gramatica["conflictos_resueltos_por_precedencia"],
         "lineas_por_archivo": {k: v for k, v in lineas.items() if v},
         "lineas_backend": sum(lineas.values()),
+        # Firma de cada clase del AST, "Clase(arg1, arg2)": el generador compara con ella la tabla de la Sesión 6.
+        "firmas_ast": [
+            f"{clase}({args.removeprefix('self, ')})"
+            for clase, args in re.findall(
+                r"class (\w+)\(Nodo\):\n\s+def __init__\((self[^)]*)\)", git("show", f"{commit}:{A}").decode("utf-8")
+            )
+        ],
     }
 
 

@@ -1,7 +1,11 @@
-"""Contenido de la presentación: el compilador explicado con capturas reales de su código.
+"""Contenido de la presentación: el compilador explicado con capturas reales de su código y de su interfaz.
 
-Cada diapositiva de código nombra capturas de capturas_codigo.py. Las referencias "L14" son números de
-línea reales del archivo que aparece en la tarjeta; el generador comprueba que existan en la captura.
+Cada diapositiva de código nombra capturas de capturas_codigo.py (código y salidas del backend) o de
+recortes_interfaz.py (la interfaz real). Las referencias "L14" son números de línea reales del archivo que aparece
+en la tarjeta; el generador comprueba que existan en la captura.
+
+La sección del AST sigue la Sesión 6 del curso: las clases del AST, su construcción en el parser, la generación
+con parser.parse y la visualización con print_ast.
 """
 
 EQUIPO = [
@@ -14,20 +18,45 @@ EQUIPO = [
 
 ARCHIVOS = [
     ("modelos/lexer.py", "Analizador léxico con PLY lex: texto → tokens"),
-    ("modelos/parser.py", "Gramática con PLY yacc: tokens → AST; errores sintácticos"),
-    ("modelos/arbol.py", "Los nodos del árbol sintáctico abstracto (AST)"),
+    ("modelos/parser.py", "Gramática con PLY yacc: cada regla crea un nodo del AST"),
+    ("modelos/arbol.py", "Las clases del AST, como en la Sesión 6"),
     ("modelos/interprete.py", "Recorre el AST: variables, salida y límites"),
     ("modelos/errores.py", "Un diagnóstico común: categoría, mensaje y posición"),
     ("modelos/simbolos.py", "Tabla de símbolos del análisis léxico"),
     ("controladores/compilacion.py", "Une las fases y se detiene en la primera que falla"),
     ("controladores/api.py", "Rutas HTTP: POST /api/ejecutar"),
-    ("vistas/respuesta.py", "Convierte el resultado en JSON"),
+    ("vistas/respuesta.py", "El AST en JSON y en texto (print_ast)"),
+]
+
+# Las clases de la Sesión 6 y su versión en Huarango. El generador comprueba cada firma contra arbol.py.
+EQUIVALENCIAS = [
+    ("Number(value)", "Numero(valor)", "un número literal"),
+    ("Variable(name)", "Variable(nombre)", "un identificador"),
+    ("BinOp(left, op, right)", "OperacionBinaria(izquierda, operador, derecha)", "dos operandos"),
+    ("UnaryOp(op, operand)", "OperacionUnaria(operador, operando)", "el signo menos"),
+    ("Assign(var, expr)", "Asignacion(variable, expresion)", "x = expresión"),
+    (
+        "IfStatement(condition, if_body, else_body=None)",
+        "SentenciaSi(condicion, cuerpo_si, cuerpo_sino=None)",
+        "SI / SINO",
+    ),
+]
+PROPIAS = [
+    "Programa(sentencias)",
+    "SentenciaMientras(condicion, cuerpo)",
+    "Comparacion(izquierda, operador, derecha)",
+    "Imprimir(expresion)",
+    "Registrar(argumentos)",
+    "Cadena(valor)",
+    "LlamadaFuncion(nombre, argumentos)",
 ]
 
 LEXICO = "ANÁLISIS LÉXICO · lexer.py"
 SINTACTICO = "ANÁLISIS SINTÁCTICO · parser.py"
+AST = "AST · arbol.py"
+CONSTRUCCION = "AST · LA CONSTRUCCIÓN · parser.py"
+VISUALIZACION = "AST · LA VISUALIZACIÓN · respuesta.py"
 INTERPRETE = "INTÉRPRETE · interprete.py"
-ERRORES = "ERRORES"
 CONTROL = "CONTROLADOR · compilacion.py"
 
 DIAPOSITIVAS = [
@@ -37,25 +66,27 @@ DIAPOSITIVAS = [
         "tipo": "lista",
         "titulo": "LO QUE PIDE EL PROYECTO",
         "fase": "naranja",
-        "etiqueta": "PROYECTOINTEGRADOR.DOCX",
+        "etiqueta": "PROYECTOINTEGRADOR.DOCX · SESIÓN 6",
         "columnas": [
             [
                 "Python con PLY Lex y PLY Yacc.",
                 "Tokens: reservadas, nombres, números, cadenas y operadores.",
                 "Programa entre INICIO y FIN.",
                 "Asignaciones y aritmética con precedencia.",
+                "Comparaciones == != > < >= <=.",
             ],
             [
-                "Comparaciones == != > < >= <=.",
                 "SI / SINO y MIENTRAS ejecutados de verdad.",
                 "imprimir para mostrar resultados.",
                 "Errores léxicos y sintácticos con posición.",
+                "Un AST de clases con __init__, como en la Sesión 6.",
             ],
         ],
         "nota": (
-            "Estos son los componentes que exige el Word. En las siguientes diapositivas mostramos dónde está "
-            "cada uno en el código del backend. Todo el código que aparece son capturas del repositorio, con el "
-            "archivo, las líneas y el commit en la cabecera de cada tarjeta."
+            "Estos son los componentes que exige el Word, más el árbol de sintaxis abstracta como lo vimos en la "
+            "Sesión 6: una clase por tipo de nodo, construida por las reglas del parser. En las siguientes "
+            "diapositivas mostramos dónde está cada uno en el código. Todo el código que aparece son capturas del "
+            "repositorio, con el archivo, las líneas y el commit en la cabecera de cada tarjeta."
         ),
     },
     {
@@ -77,11 +108,11 @@ DIAPOSITIVAS = [
         "etiqueta": "LA INTERFAZ · /editor",
         "capturas": ["ui-editor"],
         "puntos": [
-            ("", "Explorador de archivos .hua."),
-            ("", "Editor Monaco con colores del lenguaje."),
+            ("", "Explorador de archivos .hua y pestañas."),
+            ("", "Editor Monaco con colores y autocompletado."),
             ("", "Terminal: huarango fragmento.hua → APROBADO."),
-            ("", "Pestañas Tokens, Símbolos, Variables y Traza LALR."),
-            ("", "Panel derecho: árbol, flujo y derivación."),
+            ("", "Tokens, Símbolos, Variables y Traza LALR."),
+            ("", "A la derecha, el AST: Árbol, Texto, Flujo y Derivación."),
         ],
         "nota": (
             "Este es el editor con el programa del Word ya ejecutado. A la izquierda los archivos, al centro el "
@@ -93,16 +124,17 @@ DIAPOSITIVAS = [
         "tipo": "arquitectura",
         "nota": (
             "El compilador tiene tres fases. lexer.py convierte el texto en tokens; parser.py comprueba la gramática "
-            "y construye el AST; interprete.py recorre ese árbol y produce la salida. compilacion.py las ejecuta en "
-            "orden y se detiene en la primera fase que falle. errores.py define el formato común de los errores. "
-            "No generamos código máquina: interpretamos el AST."
+            "y, como en la Sesión 6, cada regla crea un objeto de arbol.py: el resultado es el AST. interprete.py "
+            "recorre ese árbol y produce la salida. compilacion.py las ejecuta en orden y se detiene en la primera "
+            "fase que falle. No generamos código máquina: interpretamos el AST."
         ),
     },
     {
         "tipo": "archivos",
         "nota": (
-            "Un archivo por responsabilidad. Los modelos son el compilador; los controladores lo ponen en marcha; "
-            "las vistas dan forma a la respuesta. El número de líneas es el del commit presentado."
+            "Un archivo por responsabilidad. Los modelos son el compilador, con arbol.py como las clases del AST; "
+            "los controladores lo ponen en marcha; las vistas dan forma a la respuesta, incluido el AST en texto. "
+            "El número de líneas es el del commit presentado."
         ),
     },
     {
@@ -144,15 +176,17 @@ DIAPOSITIVAS = [
         "etiqueta": CONTROL,
         "capturas": ["compilacion-ejecucion"],
         "puntos": [
-            ("L53", "Se crea el intérprete con sus límites."),
-            ("L55", "ejecutar recorre el AST."),
-            ("L57", "Un error de ejecución se vuelve diagnóstico."),
-            ("L62–64", "Se devuelven salida y variables finales."),
+            ("L51–52", "El AST se devuelve en JSON y en texto."),
+            ("L54", "Se crea el intérprete con sus límites."),
+            ("L56", "ejecutar recorre el AST."),
+            ("L58", "Un error de ejecución se vuelve diagnóstico."),
+            ("L63–65", "Se devuelven salida y variables finales."),
         ],
         "nota": (
-            "Solo llega aquí un programa sin errores léxicos ni sintácticos. El intérprete se crea con límites de "
-            "pasos y tiempo. Si la ejecución lanza ErrorCompilador, por ejemplo una variable sin valor o una "
-            "división entre cero, se convierte en diagnóstico. Al final se devuelven la salida y las variables."
+            "Solo llega aquí un programa sin errores léxicos ni sintácticos. El AST se entrega de dos formas: como "
+            "JSON para que el editor lo dibuje y como texto, al estilo de print_ast. El intérprete se crea con "
+            "límites de pasos y tiempo. Si la ejecución lanza ErrorCompilador, por ejemplo una variable sin valor o "
+            "una división entre cero, se convierte en diagnóstico. Al final se devuelven la salida y las variables."
         ),
     },
     {
@@ -343,7 +377,7 @@ DIAPOSITIVAS = [
         "titulo": "ANÁLISIS SINTÁCTICO",
         "fase": "celeste",
         "archivo": "parser.py · PLY yacc (LALR)",
-        "texto": "Entrada: la lista de tokens.\nSalida: el árbol sintáctico abstracto (AST).",
+        "texto": "Entrada: la lista de tokens.\nSalida: la raíz del AST, un objeto Programa.",
     },
     {
         "tipo": "codigo",
@@ -358,9 +392,9 @@ DIAPOSITIVAS = [
             ("L25", "La gramática empieza en programa."),
         ],
         "nota": (
-            "La tabla precedence resuelve la ambigüedad de las expresiones. Las filas de abajo tienen más "
-            "prioridad: la multiplicación se agrupa antes que la suma. left indica que 10 - 4 - 3 se agrupa "
-            "como (10 - 4) - 3. start dice que el símbolo inicial es programa."
+            "La tabla precedence resuelve la ambigüedad de las expresiones, igual que en el ejemplo de la Sesión 6. "
+            "Las filas de abajo tienen más prioridad: la multiplicación se agrupa antes que la suma. left indica que "
+            "10 - 4 - 3 se agrupa como (10 - 4) - 3. start dice que el símbolo inicial es programa."
         ),
     },
     {
@@ -370,15 +404,17 @@ DIAPOSITIVAS = [
         "etiqueta": SINTACTICO,
         "capturas": ["parser-programa"],
         "puntos": [
-            ("L47", "La regla está en el docstring de la función."),
-            ("L48", "La acción construye el nodo Programa."),
-            ("L52–54", "sentencias acumula una lista."),
-            ("L58", "vacio permite un bloque sin instrucciones."),
+            ("L52", "La regla está en el docstring de la función."),
+            ("L53", "La acción crea el nodo raíz: arbol.Programa."),
+            ("L54", "ubicar le pone la línea y columna del token."),
+            ("L58–60", "sentencias acumula una lista."),
+            ("L63–65", "vacio permite un bloque sin instrucciones."),
         ],
         "nota": (
             "En PLY cada regla se escribe en el docstring de una función p_. Cuando el parser reduce esa regla, "
             "ejecuta la función: p[1], p[2]... son los símbolos de la derecha y p[0] es el resultado. programa "
-            "devuelve el nodo raíz del AST. sentencias es recursiva por la izquierda y va armando la lista."
+            "crea el objeto Programa, la raíz del AST; ubicar le copia la línea y la columna de INICIO. sentencias "
+            "es recursiva por la izquierda y va armando la lista de nodos."
         ),
     },
     {
@@ -388,15 +424,15 @@ DIAPOSITIVAS = [
         "etiqueta": SINTACTICO,
         "capturas": ["parser-sentencias"],
         "puntos": [
-            ("L63–67", "Cinco clases de sentencia."),
-            ("L73", "nombre = expresión ;"),
-            ("L74", "Crea Asignacion con nombre y expresión."),
-            ("L78", "imprimir(expresión); crea Imprimir."),
+            ("L69–73", "Cinco clases de sentencia."),
+            ("L79", "nombre = expresión ;"),
+            ("L80–82", "Crea Variable y Asignacion(variable, expresión)."),
+            ("L88", "imprimir(expresión); crea Imprimir."),
         ],
         "nota": (
             "Una sentencia puede ser asignación, imprimir, registrar, SI o MIENTRAS. La asignación necesita un "
-            "nombre, el signo igual, una expresión y punto y coma. Su acción crea el nodo Asignacion con la "
-            "posición del nombre para ubicar errores."
+            "nombre, el signo igual, una expresión y punto y coma. Como en el Assign(var, expr) de la Sesión 6, el "
+            "nombre se guarda como un nodo Variable y la expresión como otro nodo."
         ),
     },
     {
@@ -407,14 +443,16 @@ DIAPOSITIVAS = [
         "capturas": ["parser-control", "parser-bloque"],
         "disposicion": "vertical",
         "puntos": [
-            ("L100–101", "SI con o sin SINO."),
-            ("L102", "Sin SINO, ese bloque queda vacío (None)."),
-            ("L107–108", "MIENTRAS guarda condición y bloque."),
-            ("L131", "Bloque: sentencias entre llaves."),
+            ("L111–112", "SI con o sin SINO."),
+            ("L113", "Sin SINO, ese cuerpo queda en None."),
+            ("L114", "SentenciaSi(condición, cuerpo_si, cuerpo_sino)."),
+            ("L120", "SentenciaMientras(condición, cuerpo)."),
+            ("L144–145", "Bloque: la lista de sentencias entre llaves."),
         ],
         "nota": (
-            "Aquí el parser no ejecuta nada: solo guarda en el AST la condición y los bloques. Eso permite que el "
-            "intérprete elija una rama en el SI y repita el bloque del MIENTRAS."
+            "Aquí el parser no ejecuta nada: solo guarda en el AST la condición y los bloques. SentenciaSi es el "
+            "IfStatement de la Sesión 6, con el SINO opcional en None. Eso permite que el intérprete elija una rama "
+            "en el SI y repita el bloque del MIENTRAS."
         ),
     },
     {
@@ -424,81 +462,14 @@ DIAPOSITIVAS = [
         "etiqueta": SINTACTICO,
         "capturas": ["parser-condicion"],
         "puntos": [
-            ("L137–142", "Seis comparadores entre dos expresiones."),
-            ("L143", "Comparacion: operador, izquierda y derecha."),
+            ("L150–155", "Seis comparadores entre dos expresiones."),
+            ("L156", "Comparacion(izquierda, operador, derecha)."),
+            ("L157", "Su posición es la del operador."),
             ("", "promedio >= 11 queda como un nodo."),
         ],
         "nota": (
-            "Las condiciones de SI y MIENTRAS comparan dos expresiones. El nodo guarda el operador y ambos lados; "
-            "la posición es la del operador. La comparación se resolverá recién en el intérprete."
-        ),
-    },
-    {
-        "tipo": "codigo",
-        "titulo": "EXPRESIONES ARITMÉTICAS",
-        "fase": "celeste",
-        "etiqueta": SINTACTICO,
-        "capturas": ["parser-expresiones"],
-        "puntos": [
-            ("L148–154", "Una regla para todas las operaciones."),
-            ("L155", "Cada operación es OperacionBinaria."),
-            ("L159", "%prec NEGATIVO: prioridad del signo."),
-        ],
-        "nota": (
-            "Escribimos una regla binaria y dejamos que la tabla de precedencia decida cómo agrupar. Así la "
-            "gramática queda corta y la prioridad está en un solo lugar. El signo menos usa %prec para no "
-            "confundirse con la resta."
-        ),
-    },
-    {
-        "tipo": "codigo",
-        "titulo": "PARÉNTESIS, NÚMEROS Y VARIABLES",
-        "fase": "celeste",
-        "etiqueta": SINTACTICO,
-        "capturas": ["parser-hojas"],
-        "puntos": [
-            ("L169–170", "El paréntesis no crea nodo: agrupa."),
-            ("L176", "ENTERO o DECIMAL → Numero."),
-            ("L181", "CADENA → Texto."),
-            ("L186", "IDENTIFICADOR → Variable."),
-        ],
-        "nota": (
-            "Los paréntesis solo sirven para la estructura: la regla devuelve la expresión interior. Las hojas "
-            "del árbol son números, textos y variables."
-        ),
-    },
-    {
-        "tipo": "codigo",
-        "titulo": "EL AST: NODOS CON POSICIÓN",
-        "fase": "celeste",
-        "etiqueta": "AST · arbol.py",
-        "capturas": ["arbol-sentencias", "arbol-control"],
-        "disposicion": "horizontal",
-        "puntos": [
-            ("L5–7", "Todo nodo guarda línea y columna."),
-            ("L11–18", "Programa y Asignacion."),
-            ("L32–41", "Si y Mientras guardan bloques."),
-            ("L45–48", "Operación: operador y dos hijos."),
-        ],
-        "nota": (
-            "Los nodos son dataclasses de Python. Todos heredan línea y columna para que los errores de ejecución "
-            "señalen la posición. Si guarda condición, bloque SI y bloque SINO; Mientras guarda condición y bloque."
-        ),
-    },
-    {
-        "tipo": "codigo",
-        "titulo": "SALIDA REAL: EL AST",
-        "fase": "celeste",
-        "etiqueta": "SALIDA REAL",
-        "capturas": ["salida-ast"],
-        "puntos": [
-            ("", "La suma queda debajo del producto."),
-            ("", "El paréntesis ya está en la forma del árbol."),
-            ("", "SI guarda la comparación y su bloque."),
-        ],
-        "nota": (
-            "Este árbol lo devuelve el backend. En (2 + 3) * 4 la suma es hija del producto, por eso se calcula "
-            "primero. No hay nodo de paréntesis. El SI guarda la comparación x >= 11 y su bloque; la salida es 20."
+            "Las condiciones de SI y MIENTRAS comparan dos expresiones. El nodo guarda los dos lados y el operador, "
+            "en el mismo orden que la regla: p[1], p[2], p[3]. La comparación se resolverá recién en el intérprete."
         ),
     },
     {
@@ -510,35 +481,323 @@ DIAPOSITIVAS = [
         "puntos": [
             ("", "DESPLAZAR mete el token en la pila."),
             ("", "REDUCIR aplica una regla (R40: expresion → ENTERO)."),
+            ("", "Cada reducción ejecuta su p_ y crea un nodo."),
             ("", "139 pasos y ACEPTAR al final."),
         ],
         "nota": (
             "La traza muestra el trabajo del parser LALR sobre el programa oficial. Desplaza tokens a la pila y "
-            "reduce cuando reconoce el lado derecho de una regla. Termina reduciendo programa → INICIO sentencias "
-            "FIN y aceptando."
-        ),
-    },
-    {
-        "tipo": "codigo",
-        "titulo": "SIN AST SI HAY ERRORES",
-        "fase": "celeste",
-        "etiqueta": SINTACTICO,
-        "capturas": ["parser-analizar"],
-        "puntos": [
-            ("L485", "Un candado: PLY guarda estado en el parser."),
-            ("L490", "parse recibe los tokens del lexer."),
-            ("L491–492", "Con demasiados errores se detiene."),
-            ("L496", "Con cualquier error, no hay programa."),
-        ],
-        "nota": (
-            "analizar es la entrada al parser. Usa un candado porque el objeto de PLY guarda sus pilas. Si hubo "
-            "algún error sintáctico devuelve programa None: aunque el parser se recupere para informar más errores, "
-            "ese programa nunca llega al intérprete."
+            "reduce cuando reconoce el lado derecho de una regla; en cada reducción se ejecuta la función p_ que "
+            "crea el nodo. Termina reduciendo programa → INICIO sentencias FIN y aceptando."
         ),
     },
     {
         "tipo": "divisor",
         "numero": "3",
+        "titulo": "EL AST",
+        "fase": "celeste",
+        "archivo": "Árbol de sintaxis abstracta · arbol.py",
+        "texto": (
+            "Como en la Sesión 6: las clases del AST, su construcción en el parser,\nla generación y la visualización."
+        ),
+    },
+    {
+        "tipo": "equivalencias",
+        "titulo": "LAS CLASES DE LA SESIÓN 6, EN HUARANGO",
+        "fase": "celeste",
+        "etiqueta": "AST · SESIÓN 6 → arbol.py",
+        "nota": (
+            "Tomamos las clases de la Sesión 6 y las escribimos en español, con los mismos atributos y en el mismo "
+            "orden: Number(value) es Numero(valor), BinOp(left, op, right) es OperacionBinaria(izquierda, operador, "
+            "derecha) y IfStatement es SentenciaSi con el SINO opcional. Huarango necesita además nodos para el "
+            "programa, el MIENTRAS, las comparaciones, imprimir, registrar, los textos y raiz. Cada firma de esta "
+            "tabla se comprobó contra arbol.py al generar la presentación."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "UNA CLASE POR NODO",
+        "fase": "celeste",
+        "etiqueta": AST,
+        "capturas": ["arbol-nodo"],
+        "puntos": [
+            ("L4–7", "Nodo: la base, con línea y columna."),
+            ("L11–13", "Programa guarda la lista de sentencias."),
+            ("L17–20", "Asignacion(variable, expresion): el Assign de la Sesión 6."),
+            ("", "Cada atributo es otro nodo: así se forma el árbol."),
+        ],
+        "nota": (
+            "Cada clase tiene su __init__ y guarda a sus hijos como atributos, igual que en la Sesión 6. La única "
+            "diferencia es la clase Nodo: todas heredan línea y columna, que el parser completa con ubicar(). Así "
+            "un error de ejecución dice en qué línea está y el editor salta al hacer clic en un nodo."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "LAS HOJAS: NÚMEROS, TEXTOS Y VARIABLES",
+        "fase": "celeste",
+        "etiqueta": AST,
+        "capturas": ["arbol-hojas"],
+        "puntos": [
+            ("L47–49", "Numero(valor): Number(5) de la Sesión 6."),
+            ("L52–54", "Cadena(valor): un texto entre comillas."),
+            ("L57–59", "Variable(nombre): Variable('x')."),
+            ("", "No tienen hijos: son las hojas del árbol."),
+        ],
+        "nota": (
+            "Las hojas guardan un valor y nada más. Numero(5) representa el número 5 y Variable('x') la variable x, "
+            "exactamente como en la Sesión 6. Cadena es nueva porque Huarango imprime textos como \"APROBADO\"."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "OPERACIONES Y COMPARACIONES",
+        "fase": "celeste",
+        "etiqueta": AST,
+        "capturas": ["arbol-binaria", "arbol-comparacion"],
+        "disposicion": "horizontal",
+        "pie": (
+            "OperacionBinaria = BinOp · OperacionUnaria = UnaryOp · Comparacion: condiciones · "
+            "LlamadaFuncion: raiz(x)."
+        ),
+        "nota": (
+            "OperacionBinaria guarda el lado izquierdo, el operador y el lado derecho, en ese orden, como BinOp. "
+            "OperacionUnaria es el UnaryOp del signo menos. Comparacion tiene la misma forma que una operación pero "
+            "da verdadero o falso; la separamos porque solo puede ir en la condición de SI o MIENTRAS. "
+            "LlamadaFuncion representa raiz(x)."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "SI Y MIENTRAS GUARDAN BLOQUES",
+        "fase": "celeste",
+        "etiqueta": AST,
+        "capturas": ["arbol-control"],
+        "puntos": [
+            ("L33–37", "SentenciaSi(condicion, cuerpo_si, cuerpo_sino=None)."),
+            ("L34", "El SINO es opcional, como else_body en la Sesión 6."),
+            ("L40–43", "SentenciaMientras(condicion, cuerpo)."),
+            ("", "Los cuerpos son listas de nodos."),
+        ],
+        "nota": (
+            "SentenciaSi es el IfStatement de la Sesión 6: condición, cuerpo del SI y cuerpo del SINO, que vale "
+            "None cuando no hay SINO. SentenciaMientras no estaba en la sesión; tiene la misma idea: una condición "
+            "y una lista de sentencias que el intérprete repetirá."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "LA CONSTRUCCIÓN: CADA REGLA CREA UN NODO",
+        "fase": "celeste",
+        "etiqueta": CONSTRUCCION,
+        "capturas": ["parser-expresiones"],
+        "puntos": [
+            ("L161–168", "Una regla para todas las operaciones."),
+            ("L169", "p[0] = OperacionBinaria(p[1], p[2], p[3])."),
+            ("", "p[1] izquierda · p[2] operador · p[3] derecha."),
+            ("L174–175", "-x crea OperacionUnaria con %prec NEGATIVO."),
+        ],
+        "nota": (
+            "Esta es la regla p_expression_binop de la Sesión 6 en Huarango. Al leer 3 + 4, p[1] es el nodo "
+            "Numero(3), p[2] es el operador '+', p[3] es Numero(4) y p[0] es el nodo que queda para toda la regla. "
+            "La tabla de precedencia decide cómo se agrupan; el signo menos usa %prec para no confundirse con la "
+            "resta."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "NÚMEROS, PARÉNTESIS Y VARIABLES",
+        "fase": "celeste",
+        "etiqueta": CONSTRUCCION,
+        "capturas": ["parser-hojas"],
+        "puntos": [
+            ("L185–187", "Paréntesis: p[0] = p[2]; no crean nodo."),
+            ("L193", "ENTERO o DECIMAL → Numero(p[1])."),
+            ("L199", "CADENA → Cadena(p[1])."),
+            ("L205", "IDENTIFICADOR → Variable(p[1])."),
+        ],
+        "nota": (
+            "Son las reglas de números y de paréntesis de la Sesión 6. El token trae el valor, por ejemplo 3, y "
+            "la regla crea Numero(3). Con los paréntesis solo se devuelve la expresión interior: el paréntesis "
+            "desaparece del AST y queda en la forma del árbol."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "A MANO Y CON EL PARSER: EL MISMO NODO",
+        "fase": "celeste",
+        "etiqueta": "SALIDA REAL · arbol.py",
+        "capturas": ["salida-clases"],
+        "puntos": [
+            ("", "Arriba: el nodo creado a mano, como en clase."),
+            ("", "vars() muestra sus atributos: dos nodos y '+'."),
+            ("", "Abajo: el parser crea el mismo objeto al leer x = 3 + 4."),
+        ],
+        "nota": (
+            "Primero construimos OperacionBinaria(Numero(3), '+', Numero(4)) a mano, igual que BinOp en la sesión. "
+            "Después le damos al parser el programa x = 3 + 4 y obtenemos un objeto de la misma clase con los "
+            "mismos hijos. Es la prueba de que las reglas construyen el AST con estas clases."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "LA GENERACIÓN: parser.parse DEVUELVE LA RAÍZ",
+        "fase": "celeste",
+        "etiqueta": "AST · LA GENERACIÓN · parser.py",
+        "capturas": ["parser-analizar"],
+        "puntos": [
+            ("L505", "Un candado: PLY guarda estado en el parser."),
+            ("L510", "parse aplica las reglas y devuelve Programa."),
+            ("L511–512", "Con demasiados errores se detiene."),
+            ("L516", "Con cualquier error, no hay programa."),
+        ],
+        "nota": (
+            "Como ast = parser.parse(...) en la Sesión 6: el lexer da los tokens, el parser aplica las reglas y "
+            "devuelve el nodo raíz, que es el AST completo. Usamos un candado porque el objeto de PLY guarda sus "
+            "pilas. Si hubo algún error sintáctico devolvemos None: aunque el parser se recupere para informar más "
+            "errores, ese árbol nunca llega al intérprete."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "LA VISUALIZACIÓN: print_ast",
+        "fase": "celeste",
+        "etiqueta": VISUALIZACION,
+        "capturas": ["respuesta-arbol-texto"],
+        "puntos": [
+            ("L41", "La cabecera de la Sesión 6."),
+            ("L47", "space = '  ' * indent: dos espacios por nivel."),
+            ("L48–51", "isinstance decide qué se imprime."),
+            ("L54–55", "Los hijos se recorren con indent + 1."),
+        ],
+        "nota": (
+            "recorrer es el print_ast de la Sesión 6: mira la clase del nodo con isinstance, imprime su nombre con "
+            "dos espacios por nivel y se llama a sí misma para los hijos con un nivel más. La única diferencia es "
+            "que guarda las líneas en una lista para enviarlas al editor en vez de imprimirlas."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "OPERACIONES: PRIMERO EL NODO, LUEGO SUS HIJOS",
+        "fase": "celeste",
+        "etiqueta": VISUALIZACION,
+        "capturas": ["respuesta-recorrer"],
+        "puntos": [
+            ("L73–74", "Numero(valor), como Number(3)."),
+            ("L77–78", "Variable(nombre)."),
+            ("L80", "OperacionBinaria(+), como BinOp('+')."),
+            ("L81–82", "Luego la izquierda y la derecha, un nivel más."),
+        ],
+        "nota": (
+            "Para una operación se imprime el nodo con su operador y después, recursivamente, el hijo izquierdo y "
+            "el derecho con un nivel más de sangría. Es el mismo recorrido de print_ast con BinOp en la Sesión 6."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "EL EJEMPLO DE LA SESIÓN 6, EN HUARANGO",
+        "fase": "celeste",
+        "etiqueta": "SALIDA REAL · print_ast",
+        "capturas": ["salida-ast-sesion6"],
+        "puntos": [
+            ("", "Programa: z = 4; x = 2 + (z − 1); y = 3 + 4 * 2;"),
+            ("", "Los paréntesis se descartan: z − 1 es hijo del +."),
+            ("", "En 3 + 4 * 2 el producto queda debajo de la suma."),
+            ("", "Al ejecutar: x = 5 e y = 11."),
+        ],
+        "nota": (
+            "Los dos ejemplos de la sesión: 2 + (z - 1) de la diapositiva 12 y 3 + 4 * 2 de la diapositiva 27. Este es "
+            "el texto que genera el backend. Los paréntesis se descartan: z - 1 queda como hijo derecho del +. En "
+            "3 + 4 * 2 el producto queda debajo de la suma, por eso se calcula primero: y vale 11 y x vale 5."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "EL MISMO ÁRBOL, DIBUJADO",
+        "fase": "celeste",
+        "etiqueta": "LA INTERFAZ · vista Árbol",
+        "capturas": ["ui-sesion6-arbol"],
+        "pie": "Una tarjeta por objeto de arbol.py; cada arista, el nombre del atributo. Sin nodos de paréntesis.",
+        "nota": (
+            "La interfaz dibuja los mismos objetos: tres Asignacion bajo Programa. En x, OperacionBinaria(+) tiene "
+            "a Numero(2) a la izquierda y a OperacionBinaria(-) a la derecha; en y, el producto 4 * 2 cuelga de la "
+            "suma. Es el dibujo de la diapositiva 12 de la Sesión 6, hecho por el compilador."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "DEL OBJETO AL JSON QUE DIBUJA EL EDITOR",
+        "fase": "celeste",
+        "etiqueta": "AST · respuesta.py",
+        "capturas": ["respuesta-nodo"],
+        "puntos": [
+            ("L28", "Si es un nodo de arbol.py…"),
+            ("L29", "tipo = el nombre de su clase."),
+            ("L30–32", "Cada atributo de vars() se convierte también."),
+            ("L34–35", "Las listas de sentencias, una por una."),
+        ],
+        "nota": (
+            "Para que la interfaz dibuje el árbol, nodo() recorre los objetos y arma diccionarios: el nombre de la "
+            "clase, su posición y cada atributo con el mismo nombre que en __init__. Por eso las aristas del dibujo "
+            "dicen izquierda, derecha, condicion o cuerpo_si."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "EL AST DEL PROGRAMA OFICIAL, DIBUJADO",
+        "fase": "celeste",
+        "etiqueta": "LA INTERFAZ · vista Árbol",
+        "capturas": ["ui-arbol"],
+        "puntos": [
+            ("", "Cada tarjeta es un objeto: clase y atributos."),
+            ("", "Las aristas llevan el nombre del atributo."),
+            ("", "Programa → SentenciaMientras → su cuerpo."),
+            ("", "Clic en una tarjeta: el editor salta a su línea."),
+        ],
+        "nota": (
+            "Este es el AST del programa del Word en la ventana del compilador. La raíz es Programa; la primera "
+            "Asignacion es continuar = 1 y después viene SentenciaMientras con su Comparacion y su cuerpo. Cada "
+            "tarjeta muestra la clase y los valores de sus atributos, y cada arista el nombre del atributo."
+        ),
+    },
+    {
+        "tipo": "pareja",
+        "titulo": "PLEGAR Y DESPLEGAR EL ÁRBOL",
+        "fase": "celeste",
+        "etiqueta": "LA INTERFAZ · vista Árbol",
+        "capturas": ["ui-arbol-plegado", "ui-arbol-completo"],
+        "proporcion": 0.38,
+        "rotulos": [
+            "Plegar: solo las sentencias; +N = nodos ocultos",
+            "Desplegar y Ajustar: el árbol completo del programa oficial",
+        ],
+        "nota": (
+            "El árbol del programa oficial tiene más de cuarenta nodos. Con Plegar quedan solo las sentencias del "
+            "programa: la Asignacion de continuar y el SentenciaMientras, con la cantidad de nodos que esconde cada "
+            "rama. Cada rama se abre con un clic; Desplegar y Ajustar muestran la forma completa."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "LA VISTA TEXTO: EL print_ast DEL PROGRAMA OFICIAL",
+        "fase": "celeste",
+        "etiqueta": "LA INTERFAZ · vista Texto",
+        "capturas": ["ui-texto-a", "ui-texto-b"],
+        "disposicion": "horizontal",
+        "puntos": [
+            ("", "Es el campo arbol_texto de la respuesta."),
+            ("", "Dos espacios por nivel, como print_ast."),
+            ("", "cuerpo:, cuerpo_si: y cuerpo_sino: nombran las listas."),
+            ("", "La suma de las cuatro notas queda dentro de la división."),
+        ],
+        "nota": (
+            "La vista Texto muestra lo que devuelve el backend en arbol_texto, aquí partido en dos columnas. Se lee "
+            "de arriba abajo: Programa, la Asignacion de continuar y el SentenciaMientras con su Comparacion y su "
+            "cuerpo. En el promedio, las tres sumas quedan dentro de la división entre 4, por los paréntesis."
+        ),
+    },
+    {
+        "tipo": "divisor",
+        "numero": "4",
         "titulo": "INTÉRPRETE",
         "fase": "naranja",
         "archivo": "interprete.py",
@@ -564,19 +823,38 @@ DIAPOSITIVAS = [
     },
     {
         "tipo": "codigo",
-        "titulo": "EJECUTAR SENTENCIAS",
+        "titulo": "EJECUTAR SENTENCIAS CON isinstance",
         "fase": "naranja",
         "etiqueta": INTERPRETE,
         "capturas": ["interprete-sentencias"],
         "puntos": [
+            ("L64–67", "bloque recorre una lista de sentencias."),
             ("L66", "Cada sentencia cuenta un paso."),
-            ("L67", "Llama a ejecutar_ + nombre del nodo."),
-            ("L70", "La asignación guarda el valor."),
-            ("L73–76", "imprimir agrega el texto a la salida."),
+            ("L69–79", "isinstance elige qué hacer con el nodo."),
+            ("", "Un nodo Asignacion va a ejecutar_asignacion."),
         ],
         "nota": (
-            "bloque recorre una lista de sentencias. Para cada nodo busca el método con su nombre: un nodo "
-            "Asignacion va a ejecutar_asignacion. Las variables viven en el diccionario resultado.variables."
+            "Recorrer el AST para ejecutarlo usa la misma técnica que eval_expr en la Sesión 6: preguntar la clase "
+            "del nodo con isinstance. bloque recorre la lista de sentencias de Programa o de un cuerpo, y cada "
+            "objeto se envía al método que sabe ejecutarlo."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "ASIGNAR E IMPRIMIR",
+        "fase": "naranja",
+        "etiqueta": INTERPRETE,
+        "capturas": ["interprete-asignar"],
+        "puntos": [
+            ("L82", "Guarda el valor con el nombre de su Variable."),
+            ("L85", "imprimir evalúa su expresión."),
+            ("L86–87", "Con demasiadas líneas, error de límite."),
+            ("L88", "El texto se agrega a la salida."),
+        ],
+        "nota": (
+            "Una Asignacion evalúa su expresión y guarda el resultado con el nombre de su Variable, en el "
+            "diccionario resultado.variables. Imprimir evalúa su expresión y agrega el texto a la salida, con un "
+            "límite de líneas para que un bucle no llene la respuesta."
         ),
     },
     {
@@ -586,10 +864,10 @@ DIAPOSITIVAS = [
         "etiqueta": INTERPRETE,
         "capturas": ["interprete-control"],
         "puntos": [
-            ("L95–96", "Verdadero: solo el bloque SI."),
-            ("L97–98", "Falso y con SINO: solo ese bloque."),
-            ("L101", "La condición se reevalúa cada vuelta."),
-            ("L102", "Cada vuelta suma un paso."),
+            ("L107–108", "Verdadero: solo cuerpo_si."),
+            ("L109–110", "Falso y con SINO: solo cuerpo_sino."),
+            ("L113", "La condición se reevalúa cada vuelta."),
+            ("L114", "Cada vuelta suma un paso."),
         ],
         "nota": (
             "Aquí se cumple el requisito de ejecutar el control de flujo, no solo reconocerlo. SI evalúa la "
@@ -599,19 +877,20 @@ DIAPOSITIVAS = [
     },
     {
         "tipo": "codigo",
-        "titulo": "EVALUAR EXPRESIONES",
+        "titulo": "EVALUAR EXPRESIONES: eval_expr",
         "fase": "naranja",
         "etiqueta": INTERPRETE,
         "capturas": ["interprete-evaluar"],
         "puntos": [
-            ("L107–108", "Número o texto: su valor."),
-            ("L109–112", "Variable: se lee; sin valor es error."),
-            ("L120–121", "Comparación: verdadero o falso."),
-            ("L122", "Lo demás: una operación."),
+            ("L119–120", "Numero o Cadena: su valor."),
+            ("L121–124", "Variable: se lee; sin valor es error."),
+            ("L132–133", "Comparacion: verdadero o falso."),
+            ("L134", "Lo demás: una operación."),
         ],
         "nota": (
-            "evaluar es recursiva: cada nodo de expresión se resuelve evaluando sus hijos. Las variables se buscan "
-            "en el entorno; usar una antes de asignarla es un error semántico con su posición."
+            "evaluar es el eval_expr de la Sesión 6: si el nodo es un Numero devuelve su valor; si es una operación "
+            "evalúa sus hijos. Las variables se buscan en el entorno; usar una antes de asignarla es un error "
+            "semántico con su posición."
         ),
     },
     {
@@ -621,14 +900,15 @@ DIAPOSITIVAS = [
         "etiqueta": INTERPRETE,
         "capturas": ["interprete-operar"],
         "puntos": [
-            ("L131–132", "Primero se evalúan ambos lados."),
-            ("L134–135", "No se opera con texto."),
-            ("L136–141", "+ − * con control de tamaño."),
-            ("L143–144", "Dividir entre cero es un error."),
+            ("L143–144", "Primero se evalúan ambos hijos."),
+            ("L146–147", "No se opera con texto."),
+            ("L148–153", "+ − * con control de tamaño."),
+            ("L155–156", "Dividir entre cero es un error."),
         ],
         "nota": (
-            "El intérprete hace la operación con Python, pero sobre valores ya evaluados del AST: no usa eval "
-            "sobre el texto del alumno. Los errores de tipo y la división entre cero se informan con posición."
+            "Como en eval_expr: l = evaluar(izquierda), r = evaluar(derecha) y el operador del nodo decide la "
+            "operación. Se usa Python sobre valores ya evaluados del AST, no eval sobre el texto del alumno. Los "
+            "errores de tipo y la división entre cero se informan con posición."
         ),
     },
     {
@@ -638,9 +918,9 @@ DIAPOSITIVAS = [
         "etiqueta": INTERPRETE,
         "capturas": ["interprete-comparar"],
         "puntos": [
-            ("L177–178", "No se compara número con texto."),
-            ("L179–180", "Los textos solo con == y !=."),
-            ("L181–188", "El operador elige la comparación."),
+            ("L189–190", "No se compara número con texto."),
+            ("L191–192", "Los textos solo con == y !=."),
+            ("L193–200", "El operador elige la comparación."),
             ("", "15.5 >= 11 → verdadero → APROBADO."),
         ],
         "nota": (
@@ -685,7 +965,7 @@ DIAPOSITIVAS = [
     },
     {
         "tipo": "divisor",
-        "numero": "4",
+        "numero": "5",
         "titulo": "ERRORES",
         "fase": "fucsia",
         "archivo": "errores.py · lexer.py · parser.py",
@@ -731,10 +1011,10 @@ DIAPOSITIVAS = [
         "etiqueta": SINTACTICO,
         "capturas": ["parser-pista"],
         "puntos": [
-            ("L286–287", "Falta INICIO."),
-            ("L288–289", "Paréntesis sin cerrar."),
-            ("L290–291", "Falta ';' al final."),
-            ("L292–297", "Llave sin cerrar, falta FIN o sobra código."),
+            ("L306–307", "Falta INICIO."),
+            ("L308–309", "Paréntesis sin cerrar."),
+            ("L310–311", "Falta ';' al final."),
+            ("L312–317", "Llave sin cerrar, falta FIN o sobra código."),
         ],
         "nota": (
             "p_error recibe qué tokens esperaba el parser en ese estado. pista revisa paréntesis y llaves abiertos "
@@ -748,8 +1028,8 @@ DIAPOSITIVAS = [
         "etiqueta": SINTACTICO,
         "capturas": ["parser-recuperacion"],
         "puntos": [
-            ("L336–342", "Inserta el token que falta y relee."),
-            ("L344", "Si no hay arreglo: modo pánico."),
+            ("L356–362", "Inserta el token que falta y relee."),
+            ("L364", "Si no hay arreglo: modo pánico."),
             ("", "Sirve para avisar; nunca para ejecutar."),
         ],
         "nota": (
@@ -801,9 +1081,13 @@ DIAPOSITIVAS = [
         "puntos": [
             ("", "Cinco juegos de notas y tres archivos .hua."),
             ("", "PYTEST_RESUMEN"),
+            ("", "Incluye las pruebas de las clases del AST."),
             ("", "El aviso es de la librería de pruebas HTTP."),
         ],
-        "nota": "Salida real de pytest sobre el backend en el commit presentado.",
+        "nota": (
+            "Salida real de pytest sobre el backend en el commit presentado. La suite completa incluye "
+            "test_arbol.py, que comprueba las clases del AST y el formato de print_ast."
+        ),
     },
     {
         "tipo": "codigo",
@@ -813,18 +1097,18 @@ DIAPOSITIVAS = [
         "capturas": ["salida-http"],
         "puntos": [
             ("", "Una sola respuesta JSON con todas las fases."),
-            ("", "exito, etapa y diagnosticos dicen cómo terminó."),
+            ("", "arbol y arbol_texto: el AST en dos formas."),
             ("", "salida y variables vienen del intérprete."),
         ],
         "nota": (
             "Petición real a la aplicación FastAPI del backend con el programa contador. La respuesta trae los "
-            "tokens, el AST, la salida, las variables y los diagnósticos; los campos largos se resumen en la "
-            "captura."
+            "tokens, el AST como JSON y como texto, la salida, las variables y los diagnósticos; los campos largos "
+            "se resumen en la captura."
         ),
     },
     {
         "tipo": "divisor",
-        "numero": "5",
+        "numero": "6",
         "titulo": "LA INTERFAZ",
         "fase": "verde",
         "archivo": "frontend/ · Next.js + Monaco",
@@ -837,10 +1121,10 @@ DIAPOSITIVAS = [
         "etiqueta": "LA INTERFAZ · lib/api.ts",
         "capturas": ["front-api"],
         "puntos": [
-            ("L79", "ejecutar recibe el texto del editor."),
-            ("L80–85", "POST a /api/ejecutar con {codigo, traza}."),
-            ("L86–88", "Si el servidor falla, avisa con su código HTTP."),
-            ("L89", "Devuelve el JSON del compilador."),
+            ("L81", "ejecutar recibe el texto del editor."),
+            ("L82–87", "POST a /api/ejecutar con {codigo, traza}."),
+            ("L88–90", "Si el servidor falla, avisa con su código HTTP."),
+            ("L91", "Devuelve el JSON del compilador."),
         ],
         "nota": (
             "Al pulsar Ejecutar, la interfaz llama a ejecutar con el texto del editor. Hace un POST con el código "
@@ -883,38 +1167,19 @@ DIAPOSITIVAS = [
         ),
     },
     {
-        "tipo": "codigo",
+        "tipo": "pareja",
         "titulo": "TOKENS Y VARIABLES EN EL PANEL",
         "fase": "verde",
         "etiqueta": "LA INTERFAZ · pestañas del panel",
         "capturas": ["ui-tokens", "ui-variables"],
-        "disposicion": "vertical",
-        "puntos": [
-            ("", "Tokens: la lista del lexer con línea:columna."),
-            ("", "Variables: el entorno final del intérprete."),
-            ("", "promedio 15.5 decimal; continuar 0."),
-            ("", "Son los campos tokens y variables del JSON."),
+        "rotulos": [
+            "Tokens: la lista del lexer con línea:columna",
+            "Variables: el entorno final del intérprete",
         ],
         "nota": (
             "Las pestañas solo dibujan campos de la respuesta. Tokens viene del análisis léxico; Variables, del "
-            "diccionario del intérprete al terminar. Por eso coinciden con las salidas reales del backend."
-        ),
-    },
-    {
-        "tipo": "codigo",
-        "titulo": "EL AST Y EL FLUJO, DIBUJADOS",
-        "fase": "verde",
-        "etiqueta": "LA INTERFAZ · panel Compilador",
-        "capturas": ["ui-ast", "ui-flujo"],
-        "puntos": [
-            ("", "Árbol: x = (2 + 3) * 4, la suma bajo el producto."),
-            ("", "Flujo: MIENTRAS con un SI/SINO dentro."),
-            ("", "Ambos se dibujan desde el campo arbol."),
-        ],
-        "nota": (
-            "El panel Árbol dibuja el mismo AST que construye parser.py: la suma queda debajo del producto, por "
-            "eso se calcula primero. El panel Flujo convierte el AST en un diagrama: el rombo del MIENTRAS vuelve "
-            "a evaluarse en cada vuelta."
+            "diccionario del intérprete al terminar: promedio 15.5 decimal y continuar 0. Por eso coinciden con "
+            "las salidas reales del backend."
         ),
     },
     {
@@ -936,12 +1201,79 @@ DIAPOSITIVAS = [
     },
     {
         "tipo": "codigo",
+        "titulo": "EL AST COMO DIAGRAMA DE FLUJO",
+        "fase": "verde",
+        "etiqueta": "LA INTERFAZ · vista Flujo",
+        "capturas": ["ui-flujo"],
+        "puntos": [
+            ("", "Sale del mismo campo arbol."),
+            ("", "SentenciaMientras → rombo que vuelve atrás."),
+            ("", "SentenciaSi → rombo con dos salidas."),
+            ("", "Las asignaciones, en cajas en orden."),
+        ],
+        "nota": (
+            "La vista Flujo convierte el AST en un diagrama: cada SentenciaMientras es un rombo que vuelve a "
+            "evaluarse en cada vuelta y cada SentenciaSi un rombo con dos ramas. No se analiza nada nuevo: es otra "
+            "forma de dibujar los mismos objetos."
+        ),
+    },
+    {
+        "tipo": "mosaico",
+        "titulo": "PANTALLA COMPLETA Y CELULAR",
+        "fase": "verde",
+        "etiqueta": "LA INTERFAZ · para exponer y para practicar",
+        "capturas": ["ui-pantalla-completa", "ui-editor-390"],
+        "nota": (
+            "Para exponer, el panel del compilador pasa a pantalla completa con un botón, o se abre en otra ventana "
+            "que se actualiza sola en cada ejecución. Y el editor funciona en un celular de 390 píxeles sin "
+            "desbordarse."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "AUTOCOMPLETADO AL ESCRIBIR",
+        "fase": "verde",
+        "etiqueta": "LA INTERFAZ · editor Monaco",
+        "capturas": ["ui-auto-variables", "ui-auto-plantillas", "ui-auto-dentro"],
+        "disposicion": "vertical",
+        "puntos": [
+            ("", "Las variables que el programa ya asignó."),
+            ("", "«si» ofrece SI en mayúscula: la única forma válida."),
+            ("", "Plantillas de SI, SI SINO y MIENTRAS; Tab recorre sus casillas."),
+            ("", "Dentro de cadenas y comentarios, nada."),
+        ],
+        "nota": (
+            "Capturas con teclado real. Al escribir no aparece nota; al escribir si se ofrecen las plantillas en "
+            "mayúscula, porque el lexer marca 'si' como error; y dentro del SI recién insertado, imp completa "
+            "imprimir(valor); con la casilla lista para escribir."
+        ),
+    },
+    {
+        "tipo": "codigo",
+        "titulo": "DE DÓNDE SALEN LAS SUGERENCIAS",
+        "fase": "verde",
+        "etiqueta": "LA INTERFAZ · lib/autocompletado.ts",
+        "capturas": ["front-sugerir"],
+        "lateral": "ui-auto-variables",
+        "puntos": [
+            ("L90", "Un nombre seguido de = que no es ==."),
+            ("L91", "Las palabras reservadas no son variables."),
+            ("L97", "En cadenas y comentarios no se sugiere."),
+        ],
+        "nota": (
+            "Las sugerencias son funciones puras, probadas con node --test. variablesDe busca asignaciones en el "
+            "texto, así funciona aunque el programa tenga errores mientras se escribe. Es una ayuda del editor: el "
+            "análisis de verdad lo sigue haciendo PLY en el backend."
+        ),
+    },
+    {
+        "tipo": "codigo",
         "titulo": "LOS ERRORES, EN LA PESTAÑA PROBLEMAS",
         "fase": "fucsia",
         "etiqueta": "LA INTERFAZ · pestaña Problemas",
         "capturas": ["ui-error-lexico", "ui-error-sintactico", "ui-bucle-limite"],
         "disposicion": "vertical",
-        "pie": "Léxico: '@' en Ln 2, Col 8 · Sintáctico: falta ';' en Ln 2 · Límite: el bucle infinito se detiene.",
+        "pie": "Léxico: '@' en Ln 2, Col 8 · Sintáctico: falta ';' en Ln 3 · Límite: el bucle infinito se detiene.",
         "nota": (
             "Los tres ejemplos de error en la interfaz. Cada diagnóstico muestra el mensaje, la categoría y la "
             "posición que calculó el backend. Ninguno produce salida."
@@ -955,21 +1287,21 @@ DIAPOSITIVAS = [
         "capturas": ["front-marcas"],
         "lateral": "ui-marca-error",
         "puntos": [
-            ("L267–276", "Cada diagnóstico se vuelve una marca."),
-            ("L272–273", "Línea y columna vienen del backend."),
-            ("L277", "setModelMarkers subraya en el editor."),
+            ("L301–310", "Cada diagnóstico se vuelve una marca."),
+            ("L306–309", "Línea y columna vienen del backend."),
+            ("L311", "setModelMarkers subraya en el editor."),
         ],
         "nota": (
             "El subrayado rojo no lo decide el editor. Este efecto toma los diagnósticos de la respuesta y los "
-            "convierte en marcas de Monaco con la línea y columna del backend. A la derecha, la marca real en la "
-            "línea 2, donde falta el punto y coma. Monaco no analiza: pinta el error que encontró PLY."
+            "convierte en marcas de Monaco con la línea y columna del backend. A la derecha, la marca real al final "
+            "de la línea 3, donde falta el punto y coma. Monaco no analiza: pinta el error que encontró PLY."
         ),
     },
     {"tipo": "metricas"},
     {"tipo": "cierre"},
 ]
 
-# Las diez primeras son literales de la sección 12 del Word; las dos últimas son complementarias.
+# Las diez primeras son literales de la sección 12 del Word; las tres últimas son complementarias.
 PREGUNTAS = [
     (
         "¿Qué función cumple el analizador léxico?",
@@ -1003,9 +1335,9 @@ PREGUNTAS = [
     (
         "¿Qué función cumplen las reglas de Yacc?",
         (
-            "Cada función p_ declara una producción en su docstring (L47). PLY construye la tabla LALR, reduce los "
-            "tokens según esas reglas y ejecuta la acción de cada regla, que crea un nodo del AST (L48). La "
-            "precedencia decide cómo agrupar las operaciones."
+            "Cada función p_ declara una producción en su docstring (L52). PLY construye la tabla LALR, reduce los "
+            "tokens según esas reglas y ejecuta la acción de cada regla, que crea un objeto de arbol.py: aquí, "
+            "Programa (L53). Así se construye el AST, como en la Sesión 6."
         ),
         "parser-programa",
         "celeste",
@@ -1013,18 +1345,18 @@ PREGUNTAS = [
     (
         "¿Cómo se representa una asignación en la gramática?",
         (
-            "asignacion : IDENTIFICADOR ASIGNACION expresion PUNTO_COMA (L73). La acción crea Asignacion con el "
-            "nombre, la expresión y la posición (L74). Al ejecutar, el intérprete evalúa la expresión y guarda el "
-            "valor con ese nombre."
+            "asignacion : IDENTIFICADOR ASIGNACION expresion PUNTO_COMA (L79). La acción crea Variable con el "
+            "nombre y Asignacion(variable, expresion) (L80–82), el Assign(var, expr) de la Sesión 6. Al ejecutar, "
+            "el intérprete evalúa la expresión y guarda el valor con ese nombre."
         ),
-        "parser-sentencias",
+        "parser-asignacion",
         "celeste",
     ),
     (
         "¿Cómo se evalúa la condición promedio >= 11?",
         (
-            "El parser crea Comparacion('>=', promedio, 11). El intérprete evalúa ambos lados, revisa los tipos y "
-            "aplica >= (L186). Con 15.5 da verdadero y se recorre solo el bloque SI; con 8.5, solo el SINO."
+            "El parser crea Comparacion(promedio, '>=', 11). El intérprete evalúa ambos lados, revisa los tipos y "
+            "aplica >= (L198). Con 15.5 da verdadero y se recorre solo cuerpo_si; con 8.5, solo cuerpo_sino."
         ),
         "interprete-comparar",
         "naranja",
@@ -1032,11 +1364,11 @@ PREGUNTAS = [
     (
         "¿Dónde se almacenan los valores de nota1, nota2, parcial y final?",
         (
-            "En el diccionario resultado.variables del intérprete (L70): cada asignación guarda nombre → valor y la "
+            "En el diccionario resultado.variables del intérprete (L82): cada asignación guarda nombre → valor y la "
             "respuesta lo devuelve con su tipo. La tabla de símbolos es otra: dice dónde aparece cada nombre, no "
             "su valor."
         ),
-        "interprete-sentencias",
+        "interprete-asignar",
         "naranja",
     ),
     (
@@ -1063,7 +1395,7 @@ PREGUNTAS = [
         "¿Qué ocurre si se omite un punto y coma o una llave?",
         (
             "El parser LALR no puede continuar y llama p_error. pista revisa qué esperaba y qué quedó abierto: "
-            "falta ';' (L290) o falta cerrar '}' (L292). El error se informa con posición; aunque el parser se "
+            "falta ';' (L310) o falta cerrar '}' (L312). El error se informa con posición; aunque el parser se "
             "recupere para buscar más errores, el AST no se ejecuta."
         ),
         "parser-pista",
@@ -1072,7 +1404,7 @@ PREGUNTAS = [
     (
         "¿Por qué construir un AST en vez de ejecutar durante el parser?",
         (
-            "Así se valida todo el programa antes de ejecutar: con cualquier error, programa queda en None (L496). "
+            "Así se valida todo el programa antes de ejecutar: con cualquier error, programa queda en None (L516). "
             "El AST conserva los bloques de SI y MIENTRAS, para elegir una sola rama o repetir el cuerpo, algo "
             "imposible ejecutando en cada reducción."
         ),
@@ -1086,6 +1418,16 @@ PREGUNTAS = [
             "antes que +, left agrupa 10 - 4 - 3 como (10 - 4) - 3 y ^ asocia a la derecha. Por eso 2 + 3 * 4 da 14."
         ),
         "parser-precedencia",
+        "celeste",
+    ),
+    (
+        "¿Cómo se relacionan sus clases del AST con las de la Sesión 6?",
+        (
+            "Son las mismas clases en español, con los mismos atributos y en el mismo orden: OperacionBinaria"
+            "(izquierda, operador, derecha) (L62–66) es BinOp(left, op, right) y OperacionUnaria es UnaryOp "
+            "(L69–72). El parser las crea igual: p[0] = OperacionBinaria(p[1], p[2], p[3])."
+        ),
+        "arbol-binaria",
         "celeste",
     ),
 ]
