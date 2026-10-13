@@ -42,10 +42,16 @@ def posicion(p, indice):
     return p.lineno(indice), calcular_columna(p.lexer.lexdata, p.lexpos(indice))
 
 
+def ubicar(nodo, p, indice):
+    """Guarda en el nodo la línea y columna del token p[indice]."""
+    nodo.linea, nodo.columna = posicion(p, indice)
+
+
 # 2. PROGRAMA
 def p_programa(p):
     '''programa : INICIO sentencias FIN'''
-    p[0] = arbol.Programa(*posicion(p, 1), p[2])
+    p[0] = arbol.Programa(p[2])
+    ubicar(p[0], p, 1)
 
 
 def p_sentencias(p):
@@ -71,17 +77,22 @@ def p_sentencia(p):
 # 3. SENTENCIAS
 def p_asignacion(p):
     '''asignacion : IDENTIFICADOR ASIGNACION expresion PUNTO_COMA'''
-    p[0] = arbol.Asignacion(*posicion(p, 1), p[1], p[3])
+    variable = arbol.Variable(p[1])
+    ubicar(variable, p, 1)
+    p[0] = arbol.Asignacion(variable, p[3])
+    ubicar(p[0], p, 1)
 
 
 def p_imprimir(p):
     '''imprimir : IMPRIMIR PARENTESIS_IZQ expresion PARENTESIS_DER PUNTO_COMA'''
-    p[0] = arbol.Imprimir(*posicion(p, 1), p[3])
+    p[0] = arbol.Imprimir(p[3])
+    ubicar(p[0], p, 1)
 
 
 def p_registrar(p):
     '''registrar : REGISTRAR PARENTESIS_IZQ argumentos PARENTESIS_DER PUNTO_COMA'''
-    p[0] = arbol.Registrar(*posicion(p, 1), p[3])
+    p[0] = arbol.Registrar(p[3])
+    ubicar(p[0], p, 1)
 
 
 def p_argumentos(p):
@@ -99,13 +110,15 @@ def p_argumentos(p):
 def p_si(p):
     '''si : SI PARENTESIS_IZQ condicion PARENTESIS_DER bloque
           | SI PARENTESIS_IZQ condicion PARENTESIS_DER bloque SINO bloque'''
-    bloque_sino = p[7] if len(p) == 8 else None
-    p[0] = arbol.Si(*posicion(p, 1), p[3], p[5], bloque_sino)
+    cuerpo_sino = p[7] if len(p) == 8 else None
+    p[0] = arbol.SentenciaSi(p[3], p[5], cuerpo_sino)
+    ubicar(p[0], p, 1)
 
 
 def p_mientras(p):
     '''mientras : MIENTRAS PARENTESIS_IZQ condicion PARENTESIS_DER bloque'''
-    p[0] = arbol.Mientras(*posicion(p, 1), p[3], p[5])
+    p[0] = arbol.SentenciaMientras(p[3], p[5])
+    ubicar(p[0], p, 1)
 
 
 # 3.1 PRODUCCIONES DE ERROR (recuperación en modo pánico)
@@ -140,7 +153,8 @@ def p_condicion(p):
                  | expresion MENOR expresion
                  | expresion MAYOR_IGUAL expresion
                  | expresion MENOR_IGUAL expresion'''
-    p[0] = arbol.Comparacion(*posicion(p, 2), p[2], p[1], p[3])
+    p[0] = arbol.Comparacion(p[1], p[2], p[3])
+    ubicar(p[0], p, 2)
 
 
 # 5. EXPRESIONES
@@ -152,17 +166,20 @@ def p_expresion_binaria(p):
                  | expresion DIVISION_ENTERA expresion
                  | expresion MODULO expresion
                  | expresion POTENCIA expresion'''
-    p[0] = arbol.OperacionBinaria(*posicion(p, 2), p[2], p[1], p[3])
+    p[0] = arbol.OperacionBinaria(p[1], p[2], p[3])
+    ubicar(p[0], p, 2)
 
 
 def p_expresion_negativa(p):
     '''expresion : RESTA expresion %prec NEGATIVO'''
-    p[0] = arbol.Negativo(*posicion(p, 1), p[2])
+    p[0] = arbol.OperacionUnaria(p[1], p[2])
+    ubicar(p[0], p, 1)
 
 
 def p_expresion_raiz(p):
     '''expresion : RAIZ PARENTESIS_IZQ expresion PARENTESIS_DER'''
-    p[0] = arbol.Raiz(*posicion(p, 1), p[3])
+    p[0] = arbol.LlamadaFuncion(p[1], [p[3]])
+    ubicar(p[0], p, 1)
 
 
 def p_expresion_agrupada(p):
@@ -173,17 +190,20 @@ def p_expresion_agrupada(p):
 def p_expresion_numero(p):
     '''expresion : ENTERO
                  | DECIMAL'''
-    p[0] = arbol.Numero(*posicion(p, 1), p[1])
+    p[0] = arbol.Numero(p[1])
+    ubicar(p[0], p, 1)
 
 
 def p_expresion_cadena(p):
     '''expresion : CADENA'''
-    p[0] = arbol.Texto(*posicion(p, 1), p[1])
+    p[0] = arbol.Cadena(p[1])
+    ubicar(p[0], p, 1)
 
 
 def p_expresion_variable(p):
     '''expresion : IDENTIFICADOR'''
-    p[0] = arbol.Variable(*posicion(p, 1), p[1])
+    p[0] = arbol.Variable(p[1])
+    ubicar(p[0], p, 1)
 
 
 # 6. FLUJO DE TOKENS

@@ -63,10 +63,13 @@ si : SI PARENTESIS_IZQ condicion PARENTESIS_DER bloque
 
 ```python
 '''asignacion : IDENTIFICADOR ASIGNACION expresion PUNTO_COMA'''
-p[0] = arbol.Asignacion(*posicion(p, 1), p[1], p[3])
+variable = arbol.Variable(p[1])
+ubicar(variable, p, 1)
+p[0] = arbol.Asignacion(variable, p[3])
+ubicar(p[0], p, 1)
 ```
 
-[`arbol.py::Asignacion`](../backend/huarango/modelos/arbol.py) tiene `nombre` y `expresion`, con línea y columna heredadas de `Nodo`. [`interprete.py::ejecutar_asignacion`](../backend/huarango/modelos/interprete.py) realiza `self.resultado.variables[nodo.nombre] = self.evaluar(nodo.expresion)`.
+[`arbol.py::Asignacion`](../backend/huarango/modelos/arbol.py) es una clase con `__init__(self, variable, expresion)`, como `Assign(Variable('x'), Number(5))` de la Sesión 6; `ubicar` le pone la línea y la columna del token. [`interprete.py::ejecutar_asignacion`](../backend/huarango/modelos/interprete.py) realiza `self.resultado.variables[nodo.variable.nombre] = self.evaluar(nodo.expresion)`.
 
 **Mostrar.** `nota1 = 15;` guarda un valor; `nota1 = nota1 + 1;` lo lee y reemplaza. `=` asigna; `==` compara.
 
@@ -74,7 +77,7 @@ p[0] = arbol.Asignacion(*posicion(p, 1), p[1], p[3])
 
 **Respuesta oral.** El parser crea una comparación entre la variable `promedio` y el número `11`, con operador `>=`. El intérprete lee el valor actual de la variable, evalúa los operandos y devuelve un booleano. `SI` recorre únicamente el bloque elegido.
 
-**Referencias exactas.** `parser.py::p_condicion` contiene `condicion : expresion MAYOR_IGUAL expresion` como alternativa y construye `arbol.Comparacion(*posicion(p, 2), p[2], p[1], p[3])`. `p_expresion_variable` (`expresion : IDENTIFICADOR`) construye `Variable`; `p_expresion_numero` (`expresion : ENTERO | DECIMAL`) construye `Numero`. `interprete.py::evaluar` lee el entorno; `comparar` aplica `'>=': izquierda >= derecha`; `ejecutar_si` elige `bloque_si` o `bloque_sino`.
+**Referencias exactas.** `parser.py::p_condicion` contiene `condicion : expresion MAYOR_IGUAL expresion` como alternativa y construye `arbol.Comparacion(p[1], p[2], p[3])` (izquierda, operador, derecha, como `BinOp` de la Sesión 6). `p_expresion_variable` (`expresion : IDENTIFICADOR`) construye `Variable`; `p_expresion_numero` (`expresion : ENTERO | DECIMAL`) construye `Numero`. `interprete.py::evaluar` lee el entorno; `comparar` aplica `'>=': izquierda >= derecha`; `ejecutar_si` elige `cuerpo_si` o `cuerpo_sino`.
 
 **Mostrar.** Cambiar las notas del fuente: con `15, 14, 16, 17` se espera `15.5` y `APROBADO`; con `8, 10, 9, 7`, `8.5` y `DESAPROBADO`. No cambiar Python ni sustituir la salida. Leer una variable todavía no asignada produce un error semántico.
 
@@ -118,7 +121,7 @@ p[0] = arbol.Asignacion(*posicion(p, 1), p[1], p[3])
 
 **Respuesta oral.** Separa validación y ejecución: primero comprueba el programa completo, conserva ambos bloques del `SI` sin ejecutarlos y permite volver a evaluar condición y cuerpo del `MIENTRAS`. Las reducciones siguen la gramática, no el flujo de ejecución del alumno.
 
-**Referencias exactas.** `parser.py::p_si` crea `arbol.Si`, `p_mientras` crea `arbol.Mientras`; `arbol.py` guarda condiciones y bloques. `interprete.py::ejecutar_si` recorre solo la rama elegida y `ejecutar_mientras` repite el recorrido; `compilacion.py::ejecutar_codigo` interpreta después del éxito léxico y sintáctico.
+**Referencias exactas.** `parser.py::p_si` crea `arbol.SentenciaSi`, `p_mientras` crea `arbol.SentenciaMientras`; `arbol.py` guarda condiciones y bloques. `interprete.py::ejecutar_si` recorre solo la rama elegida y `ejecutar_mientras` repite el recorrido; `compilacion.py::ejecutar_codigo` interpreta después del éxito léxico y sintáctico.
 
 Una rama no elegida con `1 / 0` no se evalúa, aunque ambas ramas deben ser sintácticamente válidas. El AST conserva operaciones y posiciones, no todos los delimitadores. El intérprete implementa operaciones sobre nodos; no usa `eval` de Python sobre el texto recibido.
 
@@ -182,7 +185,7 @@ Para no cargar de más, la traza solo se calcula si el editor la pide (`traza: t
 No.
 
 - **Árbol de derivación**: tiene todos los símbolos de la gramática, incluidos `(`, `;`, `sentencias` y `vacio`. Se arma con la traza: cada desplazamiento agrega una hoja y cada reducción agrupa los últimos nodos bajo el no terminal de la regla.
-- **AST** (pestaña Árbol): solo lo que importa para ejecutar (asignación, operación, comparación). Lo construyen las acciones `p[0] = arbol.X(...)` y es lo que recorre el intérprete.
+- **AST** (pestañas Árbol y AST texto): solo lo que importa para ejecutar (asignación, operación, comparación). Cada nodo es un objeto de una clase de `arbol.py` con su propio `__init__` (Sesión 6); lo construyen las acciones `p[0] = arbol.X(...)` y es lo que recorre el intérprete con `isinstance`. `respuesta.py::arbol_texto` lo imprime como `print_ast`: un nodo por línea y dos espacios por nivel.
 
 ### Recuperación de varios errores en una pasada
 
@@ -227,7 +230,7 @@ En MVC, con el compilador como modelo:
 | Capa | Carpeta | Qué hace |
 |---|---|---|
 | Modelo | `huarango/modelos/` | El compilador: `lexer.py` (PLY lex), `parser.py` (PLY yacc), `arbol.py` (AST), `interprete.py` (semántica y ejecución), `simbolos.py` y `errores.py`. No sabe nada de HTTP |
-| Vista | `huarango/vistas/` | La forma del JSON: lo que llega (`esquemas.py`) y lo que se devuelve (`respuesta.py`: tokens, AST, variables y diagnósticos como diccionarios) |
+| Vista | `huarango/vistas/` | La forma del JSON: lo que llega (`esquemas.py`) y lo que se devuelve (`respuesta.py`: tokens, AST, AST en texto, variables y diagnósticos como diccionarios) |
 | Controlador | `huarango/controladores/` | `compilacion.py` lleva el programa por las fases (léxico → sintáctico → ejecución) y se detiene en la primera que falla; `api.py` expone las rutas `/api` |
 
 La regla: un modelo nunca importa una vista ni un controlador. Así el mismo `lexer.py` y `parser.py` sirven para la web, para los tests o para un comando de terminal. `backend/tests/test_arquitectura.py` comprueba esa separación; su existencia no certifica una ejecución actual de la suite. La vista JSON del backend no es lo mismo que los componentes visuales de la web.

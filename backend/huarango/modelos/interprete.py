@@ -64,10 +64,22 @@ class Interprete:
     def bloque(self, sentencias):
         for sentencia in sentencias:
             self.contar_paso(sentencia)
-            getattr(self, 'ejecutar_' + type(sentencia).__name__.lower())(sentencia)
+            self.ejecutar_sentencia(sentencia)
+
+    def ejecutar_sentencia(self, nodo):
+        if isinstance(nodo, arbol.Asignacion):
+            self.ejecutar_asignacion(nodo)
+        elif isinstance(nodo, arbol.Imprimir):
+            self.ejecutar_imprimir(nodo)
+        elif isinstance(nodo, arbol.Registrar):
+            self.ejecutar_registrar(nodo)
+        elif isinstance(nodo, arbol.SentenciaSi):
+            self.ejecutar_si(nodo)
+        elif isinstance(nodo, arbol.SentenciaMientras):
+            self.ejecutar_mientras(nodo)
 
     def ejecutar_asignacion(self, nodo):
-        self.resultado.variables[nodo.nombre] = self.evaluar(nodo.expresion)
+        self.resultado.variables[nodo.variable.nombre] = self.evaluar(nodo.expresion)
 
     def ejecutar_imprimir(self, nodo):
         valor = self.evaluar(nodo.expresion)
@@ -93,27 +105,27 @@ class Interprete:
 
     def ejecutar_si(self, nodo):
         if self.evaluar(nodo.condicion):
-            self.bloque(nodo.bloque_si)
-        elif nodo.bloque_sino is not None:
-            self.bloque(nodo.bloque_sino)
+            self.bloque(nodo.cuerpo_si)
+        elif nodo.cuerpo_sino is not None:
+            self.bloque(nodo.cuerpo_sino)
 
     def ejecutar_mientras(self, nodo):
         while self.evaluar(nodo.condicion):
             self.contar_paso(nodo)
-            self.bloque(nodo.bloque)
+            self.bloque(nodo.cuerpo)
 
     # 2. EXPRESIONES
     def evaluar(self, nodo):
-        if isinstance(nodo, (arbol.Numero, arbol.Texto)):
+        if isinstance(nodo, (arbol.Numero, arbol.Cadena)):
             return nodo.valor
         if isinstance(nodo, arbol.Variable):
             if nodo.nombre not in self.resultado.variables:
                 self.error(nodo, f"La variable '{nodo.nombre}' se usa antes de asignarle un valor")
             return self.resultado.variables[nodo.nombre]
-        if isinstance(nodo, arbol.Negativo):
-            return -self.numero(nodo.expresion, 'cambiar de signo')
-        if isinstance(nodo, arbol.Raiz):
-            valor = self.numero(nodo.expresion, 'sacar raíz')
+        if isinstance(nodo, arbol.OperacionUnaria):
+            return -self.numero(nodo.operando, 'cambiar de signo')
+        if isinstance(nodo, arbol.LlamadaFuncion):
+            valor = self.numero(nodo.argumentos[0], 'sacar raíz')
             if valor < 0:
                 self.error(nodo, f"No existe la raíz de un número negativo ({formatear(valor)})", EJECUCION)
             return math.sqrt(valor)

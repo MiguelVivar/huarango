@@ -65,6 +65,8 @@ export type Respuesta = {
   tokens: Token[];
   simbolos: Simbolo[];
   arbol: NodoAST | null;
+  /** El AST en texto indentado, como print_ast de la Sesión 6. */
+  arbol_texto: string | null;
   traza: Traza | null;
   derivacion: NodoDerivacion | null;
   diagnosticos: Diagnostico[];

@@ -15,8 +15,8 @@ def test_contrato_de_exito():
     respuesta = cliente.post('/api/ejecutar', json={'codigo': 'INICIO\nimprimir("Hola, mundo");\nFIN'})
     assert respuesta.status_code == 200
     cuerpo = respuesta.json()
-    claves = {'exito', 'etapa', 'salida', 'registros', 'variables', 'tokens', 'simbolos', 'arbol', 'traza',
-              'derivacion', 'diagnosticos', 'duracion_ms'}
+    claves = {'exito', 'etapa', 'salida', 'registros', 'variables', 'tokens', 'simbolos', 'arbol', 'arbol_texto',
+              'traza', 'derivacion', 'diagnosticos', 'duracion_ms'}
     assert set(cuerpo) == claves
     assert cuerpo['exito'] is True
     assert cuerpo['salida'] == ['Hola, mundo']

@@ -300,11 +300,12 @@ def test_el_arbol_refleja_la_precedencia_y_las_posiciones():
     assert programa['tipo'] == 'Programa'
     asignacion, si = programa['sentencias']
     assert asignacion['tipo'] == 'Asignacion' and asignacion['linea'] == 2
+    assert asignacion['variable'] == {'tipo': 'Variable', 'linea': 2, 'columna': 1, 'nombre': 'x'}
     suma = asignacion['expresion']
     assert suma['operador'] == '+'
     assert suma['derecha']['operador'] == '*'
-    assert si['tipo'] == 'Si' and si['bloque_sino'] is None
-    assert si['bloque_si'][0]['tipo'] == 'Imprimir'
+    assert si['tipo'] == 'SentenciaSi' and si['cuerpo_sino'] is None
+    assert si['cuerpo_si'][0]['tipo'] == 'Imprimir'
 
 
 def test_el_arbol_existe_aunque_falle_la_ejecucion():

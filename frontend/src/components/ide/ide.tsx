@@ -27,6 +27,7 @@ import Divisor from "@/components/ide/divisor";
 import {
   IconoAprende,
   IconoArbol,
+  IconoTextoArbol,
   IconoArchivos,
   IconoBarraDerecha,
   IconoBarraLateral,
@@ -61,7 +62,7 @@ const CLAVE_ESPACIO = "huarango:espacio";
 const CLAVE_DISENO = "huarango:ide";
 
 type Vista = "explorador" | "buscar" | "ejemplos";
-type VistaCompilador = "arbol" | "flujo" | "derivacion";
+type VistaCompilador = "arbol" | "texto" | "flujo" | "derivacion";
 
 type Diseno = {
   vista: Vista;
@@ -168,6 +169,7 @@ const VISTAS: { id: Vista; titulo: string; atajo?: string; Icono: typeof IconoAr
 
 const VISTAS_COMPILADOR: { id: VistaCompilador; nombre: string; Icono: typeof IconoArbol }[] = [
   { id: "arbol", nombre: "Árbol", Icono: IconoArbol },
+  { id: "texto", nombre: "Texto", Icono: IconoTextoArbol },
   { id: "flujo", nombre: "Flujo", Icono: IconoFlujo },
   { id: "derivacion", nombre: "Derivación", Icono: IconoDerivacion },
 ];
@@ -593,6 +595,7 @@ export default function Ide() {
         { id: "ejecutar", titulo: "Ejecutar programa", atajo: "Ctrl+Enter", habilitado: conArchivo && !ejecutando, ejecutar: () => void ejecutarActual() },
         "-",
         { id: "ver-arbol", titulo: "Ver el árbol sintáctico", ejecutar: () => mostrarCompilador("arbol") },
+        { id: "ver-arbol-texto", titulo: "Ver el AST en texto (print_ast)", ejecutar: () => mostrarCompilador("texto") },
         { id: "ver-flujo", titulo: "Ver el diagrama de flujo", ejecutar: () => mostrarCompilador("flujo") },
         { id: "ver-derivacion", titulo: "Ver el árbol de derivación", ejecutar: () => mostrarCompilador("derivacion") },
         "-",
@@ -867,7 +870,7 @@ export default function Ide() {
       style={estrecho ? undefined : { width: diseno.anchoCompilador }}
     >
       <div className="flex h-[2.1875rem] shrink-0 items-center pl-3 pr-1">
-        <h2 className="etiqueta mr-3 text-[0.75rem] text-humo-claro">Compilador</h2>
+        <h2 className={`etiqueta mr-2 text-[0.75rem] text-humo-claro ${estrecho ? "sr-only" : ""}`}>Compilador</h2>
         <div role="tablist" aria-label="Vista del compilador" className="flex h-full min-w-0 flex-1 items-stretch">
           {VISTAS_COMPILADOR.map((v) => {
             const activa = diseno.vistaCompilador === v.id;
@@ -878,7 +881,7 @@ export default function Ide() {
                 role="tab"
                 aria-selected={activa}
                 onClick={() => cambiarDiseno({ vistaCompilador: v.id })}
-                className={`relative flex items-center gap-1.5 px-2 text-[0.8125rem] outline-offset-[-3px] ${activa ? "text-papel" : "text-humo-claro hover:text-papel"}`}
+                className={`relative flex items-center gap-1 px-1.5 text-[0.8125rem] outline-offset-[-3px] ${activa ? "text-papel" : "text-humo-claro hover:text-papel"}`}
               >
                 <v.Icono className="size-4" />
                 {v.nombre}
@@ -894,6 +897,7 @@ export default function Ide() {
       <div className="flex min-h-0 flex-1 flex-col bg-tinta-2">
         <Diagramas
           arbol={respuesta?.arbol ?? null}
+          arbolTexto={respuesta?.arbol_texto ?? null}
           derivacion={respuesta?.derivacion ?? null}
           motivoSinDerivacion={respuesta?.traza?.motivo}
           vista={diseno.vistaCompilador}
