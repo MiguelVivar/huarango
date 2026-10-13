@@ -13,3 +13,4 @@ function CargandoIde() {
 export const IdeCliente = dynamic(() => import("@/components/ide/ide"), { ssr: false, loading: CargandoIde });
 export const AprendeCliente = dynamic(() => import("@/components/aprende"), { ssr: false, loading: Cargando });
 export const EjemplosCliente = dynamic(() => import("@/components/ejemplos"), { ssr: false, loading: Cargando });
+export const VentanaCompiladorCliente = dynamic(() => import("@/components/ventana-compilador"), { ssr: false, loading: CargandoIde });

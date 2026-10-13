@@ -141,6 +141,23 @@ export const IconoMaximizar = ({ maximizado, ...p }: P & { maximizado?: boolean 
   <Base {...p}>{maximizado ? <path d="m3.5 6 4.5 4.5L12.5 6" /> : <path d="m3.5 10 4.5-4.5 4.5 4.5" />}</Base>
 );
 
+export const IconoPantallaCompleta = ({ activa, ...p }: P & { activa?: boolean }) => (
+  <Base {...p}>
+    {activa ? (
+      <path d="M6 1.5V6H1.5M10 1.5V6h4.5M6 14.5V10H1.5M10 14.5V10h4.5" />
+    ) : (
+      <path d="M1.5 6V1.5H6M14.5 6V1.5H10M1.5 10v4.5H6M14.5 10v4.5H10" />
+    )}
+  </Base>
+);
+
+export const IconoVentana = (p: P) => (
+  <Base {...p}>
+    <path d="M7 2.5H1.5v12h12V9" />
+    <path d="M9.5 1.5h5v5M14.5 1.5 7.5 8.5" />
+  </Base>
+);
+
 export const IconoLimpiar = (p: P) => (
   <Base {...p}>
     <circle cx="8" cy="8" r="6.25" />

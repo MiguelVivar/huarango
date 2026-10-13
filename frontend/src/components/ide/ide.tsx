@@ -26,23 +26,30 @@ import Busqueda from "@/components/ide/busqueda";
 import Divisor from "@/components/ide/divisor";
 import {
   IconoAprende,
-  IconoArbol,
-  IconoTextoArbol,
   IconoArchivos,
   IconoBarraDerecha,
   IconoBarraLateral,
   IconoBuscar,
   IconoCerrar,
-  IconoDerivacion,
   IconoDocs,
   IconoEjecutar,
   IconoEjemplos,
   IconoError,
-  IconoFlujo,
   IconoHua,
   IconoOk,
   IconoPanel,
+  IconoPantallaCompleta,
+  IconoVentana,
 } from "@/components/ide/iconos";
+import {
+  CANAL_COMPILADOR,
+  PestanasCompilador,
+  abrirVentanaCompilador,
+  esVistaCompilador,
+  usePantallaCompleta,
+  type MensajeCompilador,
+  type VistaCompilador,
+} from "@/components/ide/compilador";
 import BarraMenus, { type Comando, type Menu } from "@/components/ide/menus";
 import Paleta from "@/components/ide/paleta";
 import Panel, { type PestanaPanel } from "@/components/ide/panel";
@@ -62,7 +69,6 @@ const CLAVE_ESPACIO = "huarango:espacio";
 const CLAVE_DISENO = "huarango:ide";
 
 type Vista = "explorador" | "buscar" | "ejemplos";
-type VistaCompilador = "arbol" | "texto" | "flujo" | "derivacion";
 
 type Diseno = {
   vista: Vista;
@@ -101,6 +107,7 @@ function leerDiseno(): Diseno {
     for (const clave of Object.keys(base) as (keyof Diseno)[]) {
       if (typeof guardado[clave] === typeof base[clave]) (d as Record<string, unknown>)[clave] = guardado[clave];
     }
+    if (!esVistaCompilador(d.vistaCompilador)) d.vistaCompilador = base.vistaCompilador;
     return d;
   } catch {
     return base;
@@ -167,12 +174,6 @@ const VISTAS: { id: Vista; titulo: string; atajo?: string; Icono: typeof IconoAr
   { id: "ejemplos", titulo: "Ejemplos", Icono: IconoEjemplos },
 ];
 
-const VISTAS_COMPILADOR: { id: VistaCompilador; nombre: string; Icono: typeof IconoArbol }[] = [
-  { id: "arbol", nombre: "Árbol", Icono: IconoArbol },
-  { id: "texto", nombre: "Texto", Icono: IconoTextoArbol },
-  { id: "flujo", nombre: "Flujo", Icono: IconoFlujo },
-  { id: "derivacion", nombre: "Derivación", Icono: IconoDerivacion },
-];
 
 const BOTON_ICONO = "grid place-items-center text-humo-claro outline-offset-[-2px] hover:bg-tinta-3 hover:text-papel";
 
@@ -502,6 +503,47 @@ export default function Ide() {
     (vista: VistaCompilador) => setDiseno((d) => ({ ...d, compilador: true, vistaCompilador: vista })),
     [],
   );
+
+  /* ---------- Compilador en pantalla completa o en otra ventana ---------- */
+
+  const asideCompilador = useRef<HTMLElement>(null);
+  const pantallaCompleta = usePantallaCompleta(asideCompilador);
+  const verPantallaCompleta = useCallback(
+    (vista: VistaCompilador) => {
+      setDiseno((d) => ({ ...d, compilador: true, vistaCompilador: vista }));
+      // El panel tiene que estar montado antes de pedir la pantalla completa.
+      window.requestAnimationFrame(() => {
+        if (!document.fullscreenElement) void asideCompilador.current?.requestFullscreen().catch(() => {});
+      });
+    },
+    [],
+  );
+
+  // La ventana /compilador no ejecuta nada: recibe cada resultado por este canal y devuelve los clics en nodos.
+  const canal = useRef<BroadcastChannel | null>(null);
+  const saltarRef = useRef(saltar);
+  const estadoCompilador = useRef<MensajeCompilador>({ tipo: "resultado", respuesta: null, archivo: null, ejecutando: false });
+  useEffect(() => {
+    saltarRef.current = saltar;
+  });
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const c = new BroadcastChannel(CANAL_COMPILADOR);
+    canal.current = c;
+    c.onmessage = (evento: MessageEvent<MensajeCompilador>) => {
+      if (evento.data?.tipo === "pedir") c.postMessage(estadoCompilador.current);
+      if (evento.data?.tipo === "saltar") saltarRef.current(evento.data.linea);
+    };
+    return () => {
+      c.close();
+      canal.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    const archivo = ejecutado && espacioRef.current.nodos[ejecutado] ? E.ruta(espacioRef.current, ejecutado) : null;
+    estadoCompilador.current = { tipo: "resultado", respuesta, archivo, ejecutando };
+    canal.current?.postMessage(estadoCompilador.current);
+  }, [respuesta, ejecutado, ejecutando]);
   const accionEditor = useCallback((id: string) => editor.current?.accion(id), []);
   const conArchivo = !!activo;
 
@@ -598,6 +640,8 @@ export default function Ide() {
         { id: "ver-arbol-texto", titulo: "Ver el AST en texto (print_ast)", ejecutar: () => mostrarCompilador("texto") },
         { id: "ver-flujo", titulo: "Ver el diagrama de flujo", ejecutar: () => mostrarCompilador("flujo") },
         { id: "ver-derivacion", titulo: "Ver el árbol de derivación", ejecutar: () => mostrarCompilador("derivacion") },
+        { id: "compilador-completo", titulo: "Compilador en pantalla completa", habilitado: pantallaCompleta.disponible, ejecutar: () => verPantallaCompleta(diseno.vistaCompilador) },
+        { id: "compilador-ventana", titulo: "Abrir el compilador en otra ventana", ejecutar: () => abrirVentanaCompilador(diseno.vistaCompilador) },
         "-",
         { id: "ver-tokens", titulo: "Ver los tokens", ejecutar: () => mostrarPanel("tokens") },
         { id: "ver-simbolos", titulo: "Ver la tabla de símbolos", ejecutar: () => mostrarPanel("simbolos") },
@@ -865,31 +909,37 @@ export default function Ide() {
 
   const compilador = (
     <aside
+      ref={asideCompilador}
       aria-label="Vistas del compilador"
       className={`flex min-h-0 flex-col border-l border-tinta-3 bg-tinta ${estrecho ? "absolute inset-y-0 right-0 z-30 w-[calc(100vw-3rem)]" : "shrink-0"}`}
       style={estrecho ? undefined : { width: diseno.anchoCompilador }}
     >
       <div className="flex h-[2.1875rem] shrink-0 items-center pl-3 pr-1">
-        <h2 className={`etiqueta mr-2 text-[0.75rem] text-humo-claro ${estrecho ? "sr-only" : ""}`}>Compilador</h2>
-        <div role="tablist" aria-label="Vista del compilador" className="flex h-full min-w-0 flex-1 items-stretch">
-          {VISTAS_COMPILADOR.map((v) => {
-            const activa = diseno.vistaCompilador === v.id;
-            return (
-              <button
-                key={v.id}
-                type="button"
-                role="tab"
-                aria-selected={activa}
-                onClick={() => cambiarDiseno({ vistaCompilador: v.id })}
-                className={`relative flex items-center gap-1 px-1.5 text-[0.8125rem] outline-offset-[-3px] ${activa ? "text-papel" : "text-humo-claro hover:text-papel"}`}
-              >
-                <v.Icono className="size-4" />
-                {v.nombre}
-                {activa && <span aria-hidden className="absolute inset-x-2 bottom-1 h-px bg-papel" />}
-              </button>
-            );
-          })}
-        </div>
+        <h2 className="sr-only">Compilador</h2>
+        <PestanasCompilador activa={diseno.vistaCompilador} alCambiar={(v) => cambiarDiseno({ vistaCompilador: v })} />
+        {!estrecho && (
+          <button
+            type="button"
+            aria-label="Abrir las vistas del compilador en otra ventana"
+            title="Abrir en otra ventana"
+            onClick={() => abrirVentanaCompilador(diseno.vistaCompilador)}
+            className={`${BOTON_ICONO} size-[1.625rem]`}
+          >
+            <IconoVentana className="size-4" />
+          </button>
+        )}
+        {pantallaCompleta.disponible && (
+          <button
+            type="button"
+            aria-label={pantallaCompleta.activa ? "Salir de pantalla completa (Esc)" : "Ver el compilador en pantalla completa"}
+            title={pantallaCompleta.activa ? "Salir de pantalla completa (Esc)" : "Pantalla completa"}
+            aria-pressed={pantallaCompleta.activa}
+            onClick={pantallaCompleta.alternar}
+            className={`${BOTON_ICONO} size-[1.625rem]`}
+          >
+            <IconoPantallaCompleta activa={pantallaCompleta.activa} className="size-4" />
+          </button>
+        )}
         <button type="button" aria-label="Ocultar las vistas del compilador (Ctrl+Alt+B)" title="Ocultar (Ctrl+Alt+B)" onClick={() => cambiarDiseno({ compilador: false })} className={`${BOTON_ICONO} size-[1.625rem]`}>
           <IconoCerrar className="size-4" />
         </button>

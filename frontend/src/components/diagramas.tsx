@@ -92,6 +92,14 @@ function Lienzo({ ancho, alto, etiqueta, acciones, ajusteFijo = false, minimoIni
   };
 
   // Cada diagrama nuevo se muestra completo si cabe legible; si no, a un tamaño mínimo de lectura con desplazamiento.
+  // Al entrar o salir de pantalla completa cambia mucho el espacio: se vuelve a ajustar.
+  useEffect(() => {
+    const cambio = () => window.requestAnimationFrame(() => ajustar(minimoInicial));
+    document.addEventListener("fullscreenchange", cambio);
+    return () => document.removeEventListener("fullscreenchange", cambio);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [minimoInicial]);
+
   const claveAjuste = ajusteFijo ? "fijo" : `${ancho}x${alto}`;
   useEffect(() => {
     const marcoAnimacion = window.requestAnimationFrame(() => ajustar(minimoInicial));

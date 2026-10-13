@@ -159,6 +159,8 @@ La gramática LALR(1) no tiene conflictos sin resolver (un test lo exige). En el
 
 La traza se arma leyendo la bitácora de depuración de PLY (`parser.parse(debug=...)`) y solo se calcula si se pide, para programas de hasta 500 tokens.
 
+Las vistas del compilador (Árbol, Texto, Flujo y Derivación) se pueden ver en **pantalla completa** (botón ⛶ del panel; Esc para salir) o en **otra ventana** (`/compilador`). La ventana no ejecuta nada: el editor le envía cada resultado por `BroadcastChannel`, así que se actualiza sola al volver a ejecutar, y un clic en un nodo lleva a la línea en el editor.
+
 ## El editor
 
 El Editor funciona como un IDE pequeño dentro del navegador:
