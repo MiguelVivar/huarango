@@ -53,7 +53,7 @@ Abrir http://localhost:3000. Si el puerto está ocupado (VS Code a veces lo reen
 
 ## Entrega académica
 
-El cierre del primer parcial sigue `ProyectoIntegrador.docx`. La guía de presentación, evidencias y recuperación está en [docs/entrega.md](docs/entrega.md); las diez preguntas oficiales y dos complementarias están respondidas en [docs/defensa.md](docs/defensa.md).
+El cierre del primer parcial sigue `ProyectoIntegrador.docx`. La guía de presentación, evidencias y recuperación está en [docs/entrega.md](docs/entrega.md); las diez preguntas oficiales y tres complementarias están respondidas en [docs/defensa.md](docs/defensa.md).
 
 Para preparar una demo aislada sin afectar otros proyectos Docker:
 

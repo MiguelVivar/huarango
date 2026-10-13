@@ -20,7 +20,7 @@ from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Inches, Pt
-from presentacion_contenido import ARCHIVOS, DIAPOSITIVAS, EQUIPO, PREGUNTAS
+from presentacion_contenido import ARCHIVOS, DIAPOSITIVAS, EQUIPO, EQUIVALENCIAS, PREGUNTAS, PROPIAS
 
 COLORES = {
     "tinta": "120E17",
@@ -41,6 +41,7 @@ ABAJO = 6.92  # Encima del pie.
 FUENTE_CODIGO_PX = 20  # Tamaño con el que capturas_codigo.py dibuja el código.
 PT_MAXIMO = 22.0
 PT_MINIMO = 11.5
+OFICIALES = 10  # Preguntas literales de la sección 12 del Word; las demás son complementarias.
 
 
 def rgb(nombre):
@@ -225,13 +226,15 @@ class Deck:
             "amarillo",
             "PORTADA",
             "Presentar el proyecto: Huarango es un intérprete de un lenguaje en español hecho con Python "
-            "y PLY. Esta presentación recorre el compilador por dentro con capturas de su código real.",
+            "y PLY. Esta presentación recorre el compilador por dentro con capturas de su código real, con el AST "
+            "construido con clases como en la Sesión 6.",
         )
         self.franjas(s)
         self.texto(s, "HUARANGO", MARGEN, 1.0, 12.2, 1.95, 110, "amarillo", "Impact")
         self.texto(s, "EL COMPILADOR POR DENTRO", MARGEN, 2.95, 12.2, 0.9, 44, "papel", "Impact")
-        self.texto(s, "Análisis léxico  →  análisis sintáctico  →  intérprete", MARGEN, 4.1, 12.2, 0.5, 24, "humo")
-        self.texto(s, "Python 3 · PLY Lex & Yacc · FastAPI", MARGEN, 4.65, 12.2, 0.5, 24, "humo")
+        self.texto(s, "Análisis léxico  →  AST  →  intérprete", MARGEN, 4.1, 12.2, 0.5, 24, "humo")
+        subtitulo = "Python 3 · PLY Lex & Yacc · AST con clases (Sesión 6) · FastAPI"
+        self.texto(s, subtitulo, MARGEN, 4.65, 12.2, 0.5, 24, "humo")
         self.texto(s, "Proyecto Integrador · Compiladores · 1.er parcial · 2026", MARGEN, 6.15, 12.2, 0.4, 18, "gris")
 
     def equipo(self, _):
@@ -274,7 +277,7 @@ class Deck:
         etapas = [
             ("Código fuente", "texto .hua", "humo"),
             ("lexer.py", "PLY lex", "amarillo"),
-            ("parser.py", "PLY yacc · LALR", "celeste"),
+            ("parser.py", "crea los nodos", "celeste"),
             ("interprete.py", "recorre el AST", "naranja"),
             ("Respuesta", "salida y variables", "humo"),
         ]
@@ -483,6 +486,56 @@ class Deck:
             y += alto_peq + rotulo + hueco
         self.tamanos.append({"diapositiva": len(self.prs.slides), "capturas": d["capturas"], "pt_codigo": None})
 
+    def equivalencias(self, d):
+        """Tabla Sesión 6 → arbol.py; cada firma se compara con las clases reales del commit."""
+        firmas = set(self.metricas["firmas_ast"])
+        nuestras = [h for _, h, _ in EQUIVALENCIAS] + PROPIAS
+        faltan = [f for f in nuestras if f not in firmas]
+        if faltan:
+            raise ValueError(f"Estas firmas no coinciden con arbol.py: {faltan}")
+        if set(nuestras) != firmas:
+            raise ValueError(f"arbol.py tiene clases que la tabla no menciona: {sorted(firmas - set(nuestras))}")
+        fuente = "Firmas tomadas de arbol.py en el commit presentado."
+        s = self.nueva(d["titulo"], d["fase"], d["etiqueta"], d["nota"], fuente)
+        izquierda, flecha, derecha = MARGEN, 5.95, 6.35
+        self.texto(s, "SESIÓN 6 · clases del curso", izquierda, 1.62, 5.3, 0.3, 13, "gris", bold=True)
+        self.texto(s, "HUARANGO · modelos/arbol.py", derecha, 1.62, 6.45, 0.3, 13, "gris", bold=True)
+        y = 2.02
+        for sesion, huarango, _ in EQUIVALENCIAS:
+            self.caja(s, MARGEN, y - 0.04, ANCHO - 2 * MARGEN, 0.56, "panel")
+            self.texto(s, sesion, izquierda + 0.15, y + 0.08, 5.25, 0.42, 14, "humo", "Consolas")
+            self.texto(s, "→", flecha, y + 0.04, 0.4, 0.45, 18, d["fase"], bold=True)
+            self.texto(s, huarango, derecha, y + 0.08, 6.45, 0.42, 14, d["fase"], "Consolas", True)
+            y += 0.64
+        self.texto(
+            s,
+            [
+                [("Solo en Huarango:", {"bold": True, "color": "papel"})],
+                [(" · ".join(PROPIAS), {"font": "Consolas", "color": "humo", "size": 15})],
+            ],
+            MARGEN,
+            y + 0.12,
+            12.2,
+            1.0,
+            17,
+            espacio=4,
+        )
+
+    def pareja(self, d):
+        """Dos capturas lado a lado, cada una con su escala y su rótulo (la letra mínima se exige al código)."""
+        izquierda, derecha = d["capturas"]
+        s = self.nueva(d["titulo"], d["fase"], d["etiqueta"], d["nota"], self.fuentes(d["capturas"]))
+        hueco, rotulo = 0.4, 0.42
+        disponible = ANCHO - 2 * MARGEN - hueco
+        ancho_izq = disponible * d.get("proporcion", 0.5)
+        alto = ABAJO - ARRIBA - rotulo
+        x = MARGEN
+        anchos = (ancho_izq, disponible - ancho_izq)
+        for ident, ancho, texto in zip((izquierda, derecha), anchos, d["rotulos"], strict=True):
+            _, usado_alto = self.colocar(s, [ident], x, ARRIBA, ancho, alto)
+            self.texto(s, texto, x, ARRIBA + usado_alto + 0.08, ancho, 0.32, 14, "humo")
+            x += ancho + hueco
+
     def metricas_(self, _):
         m = self.metricas
         pruebas = re.search(r"(\d+) passed", self.resumen_pytest()).group(1)
@@ -491,8 +544,9 @@ class Deck:
             "EN NÚMEROS",
             "verde",
             "MEDIDO EN EL BACKEND",
-            "Datos calculados por scripts/capturas_codigo.py: la gramática sale de describir() de PLY y "
-            "las pruebas, de pytest en el mismo commit. No son cifras escritas a mano.",
+            "Datos calculados por scripts/capturas_codigo.py: la gramática sale de describir() de PLY, las clases "
+            "del AST de arbol.py y las pruebas, de pytest en el mismo commit. Los escenarios de la interfaz salen de "
+            "capturar_interfaz.mjs. No son cifras escritas a mano.",
             f"Backend en el commit {self.commit_backend[:7]}.",
         )
         datos = [
@@ -508,16 +562,23 @@ class Deck:
                 f"producciones · {m['terminales']} terminales · {m['no_terminales']} no terminales",
                 "celeste",
             ),
+            (str(len(m["firmas_ast"])), "clases de nodo en arbol.py, como en la Sesión 6", "celeste"),
             (pruebas, "pruebas del backend aprobadas (pytest)", "verde"),
+            (
+                f"{self.interfaz['aprobados']}/{self.interfaz['escenarios']}",
+                "escenarios de la interfaz verificados en el navegador",
+                "verde",
+            ),
             (str(m["lineas_backend"]), "líneas de Python en backend/huarango", "amarillo"),
         ]
+        ancho, paso = 2.88, 3.07
         for i, (valor, texto, color) in enumerate(datos):
-            x = MARGEN + (i % 3) * 4.15
-            y = 1.85 + (i // 3) * 2.45
-            self.caja(s, x, y, 3.9, 2.2, "panel")
-            self.caja(s, x, y, 3.9, 0.07, color)
-            self.texto(s, valor, x + 0.25, y + 0.22, 3.45, 1.05, 54, color, "Impact")
-            self.texto(s, texto, x + 0.25, y + 1.32, 3.45, 0.8, 16, "humo")
+            x = MARGEN + (i % 4) * paso
+            y = 1.85 + (i // 4) * 2.45
+            self.caja(s, x, y, ancho, 2.2, "panel")
+            self.caja(s, x, y, ancho, 0.07, color)
+            self.texto(s, valor, x + 0.22, y + 0.22, ancho - 0.4, 1.05, 50, color, "Impact")
+            self.texto(s, texto, x + 0.22, y + 1.32, ancho - 0.4, 0.8, 15, "humo")
 
     def cierre(self, _):
         s = self.nueva(
@@ -565,7 +626,7 @@ class Deck:
         self.comprobar_referencias([ident], respuesta, f"pregunta {numero}")
         etiqueta = (
             f"PREGUNTA {numero:02} · OFICIAL · SECCIÓN 12 DEL WORD"
-            if numero <= 10
+            if numero <= OFICIALES
             else f"PREGUNTA {numero:02} · COMPLEMENTARIA"
         )
         s = self.nueva(
@@ -593,14 +654,16 @@ def generar(args):
         "codigo": d.codigo,
         "filas": d.filas,
         "mosaico": d.mosaico,
+        "equivalencias": d.equivalencias,
+        "pareja": d.pareja,
         "metricas": d.metricas_,
         "cierre": d.cierre,
     }
     for diapositiva in DIAPOSITIVAS:
         tipos[diapositiva["tipo"]](diapositiva)
     exposicion = len(d.prs.slides)
-    if len(PREGUNTAS) != 12:
-        raise ValueError("Deben ser 10 preguntas oficiales y 2 complementarias")
+    if len(PREGUNTAS) <= OFICIALES:
+        raise ValueError(f"Faltan preguntas: las {OFICIALES} oficiales del Word y al menos una complementaria")
     for numero, (pregunta, respuesta, ident, fase) in enumerate(PREGUNTAS, start=1):
         d.pregunta(numero, pregunta, respuesta, ident, fase)
 
@@ -615,7 +678,9 @@ def generar(args):
 
     lectura = Presentation(salida)
     textos = [" ".join(f.text for f in s.shapes if f.has_text_frame) for s in lectura.slides]
-    if sum("PREGUNTA " in t for t in textos) != 12 or sum("COMPLEMENTARIA" in t for t in textos) != 2:
+    complementarias = len(PREGUNTAS) - OFICIALES
+    rotuladas = sum("PREGUNTA " in t for t in textos)
+    if rotuladas != len(PREGUNTAS) or sum("COMPLEMENTARIA" in t for t in textos) != complementarias:
         raise ValueError("Las preguntas no quedaron rotuladas en el PPTX")
     if not all(s.notes_slide.notes_text_frame.text for s in lectura.slides):
         raise ValueError("Todas las diapositivas necesitan notas para exponer")
@@ -624,9 +689,9 @@ def generar(args):
         "pptx": str(salida),
         "diapositivas": len(lectura.slides),
         "exposicion": exposicion,
-        "preguntas": 12,
-        "oficiales": 10,
-        "complementarias": 2,
+        "preguntas": len(PREGUNTAS),
+        "oficiales": OFICIALES,
+        "complementarias": complementarias,
         "imagenes_embebidas": sum(f.shape_type == 13 for s in lectura.slides for f in s.shapes),
         "capturas_usadas": sorted(usadas),
         "capturas_sin_usar": sorted(set(d.capturas) - usadas),

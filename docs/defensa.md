@@ -2,7 +2,7 @@
 
 Primer parcial de Compiladores. Respuestas, referencias de implementación y guion basados en [ProyectoIntegrador.docx](../../ProyectoIntegrador.docx), especialmente sus secciones 2, 8, 10, 11 y 12.
 
-**La sección 12 contiene diez preguntas oficiales, no doce.** Las respuestas 1–10 mantienen los enunciados de la fuente; 11–12 son complementarias de preparación, no preguntas atribuidas al profesor. Esta ficha no certifica un ensayo humano ni una calificación. Los resultados de ejemplos se indican como esperados; los resultados comprobados de la entrega actual se consultan en sus evidencias y `verificacion.json`.
+**La sección 12 contiene diez preguntas oficiales, no trece.** Las respuestas 1–10 mantienen los enunciados de la fuente; 11–13 son complementarias de preparación, no preguntas atribuidas al profesor. Esta ficha no certifica un ensayo humano ni una calificación. Los resultados de ejemplos se indican como esperados; los resultados comprobados de la entrega actual se consultan en sus evidencias y `verificacion.json`.
 
 ## Idea central para abrir la defensa
 
@@ -115,7 +115,7 @@ ubicar(p[0], p, 1)
 
 **Mostrar.** Quitar `;` de `imprimir("APROBADO");`, ejecutar, leer el diagnóstico, corregir y ejecutar otra vez. Probar aparte una llave faltante. La recuperación no cambia el texto del editor; los errores léxicos o sintácticos impiden producir salida y valores de ejecución.
 
-## Dos preguntas complementarias — preparación adicional
+## Tres preguntas complementarias — preparación adicional
 
 ### 11. Complementaria: ¿Por qué construir un AST en vez de ejecutar durante el parser?
 
@@ -129,7 +129,15 @@ Una rama no elegida con `1 / 0` no se evalúa, aunque ambas ramas deben ser sint
 
 **Respuesta oral.** La regla de expresiones es ambigua a propósito: `expresion : expresion SUMA expresion | expresion MULTIPLICACION expresion | …`. La tabla `precedence` decide cómo agrupar: las filas de abajo tienen más prioridad, `left` agrupa `10 - 4 - 3` como `(10 - 4) - 3` y `POTENCIA` asocia a la derecha. Por eso `2 + 3 * 4` da `14` y `(2 + 3) * 4` da `20`.
 
-**Referencias exactas.** `parser.py` líneas 18–23 (`precedence`), 148–155 (`p_expresion_binaria`), 159 (`%prec NEGATIVO`) y 169–170 (el paréntesis devuelve `p[2]` sin crear nodo). `ejemplos/05-precedencia.hua` produce `["14", "20", "3.5"]`.
+**Referencias exactas.** `parser.py` líneas 18–23 (`precedence`), 161–169 (`p_expresion_binaria`), 174 (`%prec NEGATIVO`) y 185–187 (el paréntesis devuelve `p[2]` sin crear nodo). `ejemplos/05-precedencia.hua` produce `["14", "20", "3.5"]`.
+
+### 13. Complementaria: ¿Cómo se relacionan sus clases del AST con las de la Sesión 6?
+
+**Respuesta oral.** Son las mismas clases de la Sesión 6 escritas en español, cada una con su `__init__` y los mismos atributos en el mismo orden: `Number(value)` es `Numero(valor)`, `BinOp(left, op, right)` es `OperacionBinaria(izquierda, operador, derecha)`, `UnaryOp` es `OperacionUnaria`, `Assign(var, expr)` es `Asignacion(variable, expresion)` e `IfStatement(condition, if_body, else_body=None)` es `SentenciaSi(condicion, cuerpo_si, cuerpo_sino=None)`. Huarango añade `Programa`, `SentenciaMientras`, `Comparacion`, `Imprimir`, `Registrar`, `Cadena` y `LlamadaFuncion`. Todas heredan de `Nodo` la línea y la columna.
+
+**Referencias exactas.** `arbol.py` (clases); `parser.py::p_expresion_binaria` crea `arbol.OperacionBinaria(p[1], p[2], p[3])`, como `p_expression_binop` de la sesión; `respuesta.py::arbol_texto` y `recorrer` son el `print_ast` (dos espacios por nivel, cabecera `ÁRBOL DE SINTAXIS ABSTRACTA:`); `interprete.py::evaluar` usa `isinstance` como `eval_expr`.
+
+**Mostrar.** `INICIO z = 4; x = 2 + (z - 1); y = 3 + 4 * 2; FIN` en la vista Árbol o Texto: el paréntesis no crea nodo y el producto queda debajo de la suma.
 
 ## Guion de exposición — secuencia recomendada
 

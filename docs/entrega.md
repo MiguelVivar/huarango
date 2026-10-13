@@ -47,16 +47,17 @@ Excluir `.git`, `.venv`, `node_modules`, `.next`, cachés, credenciales y config
 
 ### Regenerar la presentación
 
-Las capturas salen del commit confirmado: `capturas_codigo.py` se niega a trabajar si el backend o los ejemplos tienen cambios sin confirmar, y cada tarjeta indica archivo, líneas y commit. El generador falla si una diapositiva cita una línea que no está en su captura o si el código quedaría por debajo de 11,5 pt.
+Las capturas salen del commit confirmado: `capturas_codigo.py` se niega a trabajar si el backend o los ejemplos tienen cambios sin confirmar, y cada tarjeta indica archivo, líneas y commit. El generador falla si una diapositiva cita una línea que no está en su captura, si el código quedaría por debajo de 11,5 pt o si la tabla de clases de la Sesión 6 no coincide con las firmas de `arbol.py`.
 
 ```bash
 backend/.venv/Scripts/python scripts/capturas_codigo.py --salida <carpeta>/codigo   # Edge headless + Node
-python scripts/recortes_interfaz.py --evidencias <verificacion-navegador> --salida <carpeta>/interfaz
+node scripts/capturar_interfaz.mjs . <carpeta>/navegador http://127.0.0.1:3200     # demo Docker arriba
+python scripts/recortes_interfaz.py --evidencias <carpeta>/navegador --salida <carpeta>/interfaz
 python scripts/generar_presentacion.py --capturas <carpeta>/codigo --interfaz <carpeta>/interfaz \
     --salida <carpeta>/Huarango-Presentacion.pptx
 ```
 
-Las capturas de la interfaz salen de la verificación en navegador sobre la demo Docker (`navegador.json` y `capturas/`): `recortes_interfaz.py` se niega a usarlas si algún escenario falló o hubo errores de consola, recorta sin cambiar píxeles y registra el rectángulo y el sha256 del original. Los dos últimos comandos necesitan `python-pptx` y Pillow en un entorno aparte; no son dependencias del backend. El contenido de las diapositivas está en `scripts/presentacion_contenido.py`.
+`capturar_interfaz.mjs` recorre la demo Docker en Edge headless (deviceScaleFactor 2): ejecuta cada programa de verdad, comprueba la respuesta del backend y lo que se ve antes de fotografiar, y fotografía cada área por el rectángulo de su elemento en el DOM. Incluye el árbol, la vista Texto, el flujo, la ventana del compilador, la pantalla completa, el autocompletado con teclado real, los errores y el editor a 390 px. `recortes_interfaz.py` se niega a usar las capturas si algún escenario falló o hubo errores de consola, recorta sin cambiar píxeles y registra el rectángulo y el sha256 del original. Los dos últimos comandos necesitan `python-pptx` y Pillow en un entorno aparte; no son dependencias del backend. El contenido de las diapositivas está en `scripts/presentacion_contenido.py`; la sección del AST sigue la Sesión 6 (clases, construcción, generación y visualización).
 
 ## Preparar la laptop de exposición
 
