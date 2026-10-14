@@ -5,7 +5,7 @@ export const INTEGRANTES = [
   "Mario Jesús Muñoz Hernández",
   "Angielina Nelith Soto Capcha",
   "Cristian Gutierrez Navarro",
-  "Juan Diego Pacahas Apumayta",
+  "Juan Diego Pachas Apumayta",
 ];
 
 export default function Pie() {

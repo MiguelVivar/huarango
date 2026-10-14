@@ -17,7 +17,7 @@ Transcripción de [`PRODUCT.md`, Brand Commitments](../PRODUCT.md) y `frontend/s
   - Mario Jesús Muñoz Hernández
   - Angielina Nelith Soto Capcha
   - Cristian Gutierrez Navarro
-  - Juan Diego Pacahas Apumayta
+  - Juan Diego Pachas Apumayta
 
 El equipo debe acordar las intervenciones de exposición. La lista de créditos no demuestra quién desarrolló cada módulo ni quién ya domina su defensa.
 

@@ -13,8 +13,10 @@ EQUIPO = [
     "Mario Jesús Muñoz Hernández",
     "Angielina Nelith Soto Capcha",
     "Cristian Gutierrez Navarro",
-    "Juan Diego Pacahas Apumayta",
+    "Juan Diego Pachas Apumayta",
 ]
+
+REPOSITORIO = "https://github.com/MiguelVivar/huarango"
 
 ARCHIVOS = [
     ("modelos/lexer.py", "Analizador léxico con PLY lex: texto → tokens"),
