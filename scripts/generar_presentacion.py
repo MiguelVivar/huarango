@@ -20,7 +20,7 @@ from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Inches, Pt
-from presentacion_contenido import ARCHIVOS, DIAPOSITIVAS, EQUIPO, EQUIVALENCIAS, PREGUNTAS, PROPIAS
+from presentacion_contenido import ARCHIVOS, DIAPOSITIVAS, EQUIPO, EQUIVALENCIAS, PREGUNTAS, PROPIAS, REPOSITORIO
 
 COLORES = {
     "tinta": "120E17",
@@ -126,6 +126,9 @@ class Deck:
                 r.font.size = Pt(estilo.get("size", size))
                 r.font.bold = estilo.get("bold", bold)
                 r.font.color.rgb = rgb(estilo.get("color", color))
+                if estilo.get("link"):
+                    # El enlace va en la forma: en un run, PowerPoint lo pintaría con el azul del tema.
+                    caja.click_action.hyperlink.address = estilo["link"]
         return caja
 
     def nueva(self, titulo, fase, etiqueta, nota, fuentes="", tamano_titulo=34):
@@ -586,7 +589,8 @@ class Deck:
             "amarillo",
             "CIERRE",
             "Resumir el recorrido: el texto se convierte en tokens, los tokens en un AST y el AST se "
-            "ejecuta. Cada error se detiene en su fase con una posición. Abrir preguntas.",
+            "ejecuta. Cada error se detiene en su fase con una posición. Abrir la ronda de preguntas; las "
+            "respuestas preparadas vienen a continuación y, al final, el repositorio y el agradecimiento.",
         )
         self.franjas(s)
         self.texto(
@@ -609,10 +613,10 @@ class Deck:
             46,
             font="Impact",
         )
-        self.texto(s, "GRACIAS", MARGEN, 2.6, 12.2, 1.95, 110, "papel", "Impact")
+        self.texto(s, "¿PREGUNTAS?", MARGEN, 2.6, 12.2, 1.95, 110, "papel", "Impact")
         self.texto(
             s,
-            "¿Preguntas? Las respuestas preparadas están en las diapositivas siguientes.",
+            "Las respuestas preparadas están en las diapositivas siguientes.",
             MARGEN,
             4.7,
             12.2,
@@ -621,6 +625,86 @@ class Deck:
             "humo",
         )
         self.texto(s, "\n".join(EQUIPO), MARGEN, 5.4, 12.2, 1.55, 13, "gris", espacio=0)
+
+    def repositorio(self, pruebas):
+        url = REPOSITORIO
+        s = self.nueva(
+            "EL CÓDIGO COMPLETO, EN GITHUB",
+            "verde",
+            "REPOSITORIO",
+            "Todo lo que mostramos está en el repositorio: el compilador, la interfaz, los ejemplos del Word y "
+            "el script que genera esta presentación con capturas reales. Para probarlo basta Docker: "
+            f"docker compose up --build y abrir localhost:3000. Repositorio: {url}",
+            f"Backend presentado en el commit {self.commit_backend[:7]}.",
+        )
+        self.caja(s, MARGEN, 1.8, ANCHO - 2 * MARGEN, 1.3, "panel")
+        self.caja(s, MARGEN, 1.8, 0.09, 1.3, "verde")
+        self.texto(s, "REPOSITORIO", MARGEN + 0.35, 1.93, 6.0, 0.3, 13, "gris", bold=True)
+        visible = url.removeprefix("https://")
+        self.texto(s, [[(visible, {"link": url})]], MARGEN + 0.35, 2.25, 11.6, 0.7, 38, "amarillo", "Consolas", True)
+        columna, ancho = 3.4, 5.95
+        self.caja(s, MARGEN, columna, ancho, 2.75, "panel")
+        self.caja(s, MARGEN, columna, ancho, 0.07, "celeste")
+        self.texto(
+            s,
+            [
+                [("EJECUTARLO CON DOCKER", {"bold": True, "color": "celeste", "size": 14})],
+                [("docker compose up --build", {"font": "Consolas", "bold": True})],
+                [("→ http://localhost:3000", {"color": "humo", "size": 17})],
+                [("python scripts/demo.py iniciar", {"font": "Consolas", "bold": True})],
+                [("→ http://localhost:3210/editor", {"color": "humo", "size": 17})],
+            ],
+            MARGEN + 0.3,
+            columna + 0.25,
+            ancho - 0.5,
+            2.4,
+            19,
+            espacio=8,
+        )
+        derecha = MARGEN + ancho + 0.3
+        self.caja(s, derecha, columna, ancho, 2.75, "panel")
+        self.caja(s, derecha, columna, ancho, 0.07, "naranja")
+        contenido = [
+            ("backend/", "el compilador: PLY y FastAPI"),
+            ("frontend/", "el editor: Next.js y Monaco"),
+            ("ejemplos/", "los programas .hua del Word"),
+            ("docs/", "guía de entrega y defensa"),
+            ("scripts/", "esta presentación y sus capturas"),
+        ]
+        carpeta = {"font": "Consolas", "bold": True, "color": "naranja"}
+        self.texto(
+            s,
+            [[("QUÉ CONTIENE", {"bold": True, "color": "naranja", "size": 14})]]
+            + [[(ruta.ljust(11), carpeta), (texto, {})] for ruta, texto in contenido],
+            derecha + 0.3,
+            columna + 0.25,
+            ancho - 0.5,
+            2.4,
+            17,
+            espacio=6,
+        )
+        pie = f"Backend presentado: commit {self.commit_backend[:7]} · {pruebas} pruebas aprobadas con pytest."
+        self.texto(s, pie, MARGEN, 6.38, 12.2, 0.4, 15, "humo")
+
+    def gracias(self):
+        s = self.nueva(
+            "",
+            "fucsia",
+            "GRACIAS",
+            "Agradecer al docente y al público en nombre del equipo. Dejar esta diapositiva en pantalla al final.",
+        )
+        self.franjas(s)
+        self.texto(s, "GRACIAS", MARGEN, 0.95, 12.2, 2.4, 130, "papel", "Impact")
+        lema = "El lenguaje para aprender a programar en español"
+        self.texto(s, lema, MARGEN, 3.5, 12.2, 0.6, 30, "amarillo", "Impact")
+        mitad = (len(EQUIPO) + 1) // 2
+        for i, grupo in enumerate((EQUIPO[:mitad], EQUIPO[mitad:])):
+            nombres = [[("▸  ", {"color": "fucsia"}), (n, {})] for n in grupo]
+            self.texto(s, nombres, MARGEN + i * 6.25, 4.4, 5.95, 1.3, 19, espacio=6)
+        curso = "Compiladores · UNSLG · Sección B · Docente: Ing. Freddy Gustavo Ventura Fernández"
+        self.texto(s, curso, MARGEN, 5.85, 12.2, 0.35, 15, "humo")
+        enlace = [[(REPOSITORIO.removeprefix("https://"), {"link": REPOSITORIO})]]
+        self.texto(s, enlace, MARGEN, 6.3, 12.2, 0.35, 15, "celeste", "Consolas")
 
     def pregunta(self, numero, pregunta, respuesta, ident, fase):
         self.comprobar_referencias([ident], respuesta, f"pregunta {numero}")
@@ -666,6 +750,10 @@ def generar(args):
         raise ValueError(f"Faltan preguntas: las {OFICIALES} oficiales del Word y al menos una complementaria")
     for numero, (pregunta, respuesta, ident, fase) in enumerate(PREGUNTAS, start=1):
         d.pregunta(numero, pregunta, respuesta, ident, fase)
+    # Después de las preguntas: el repositorio y, como última diapositiva, el agradecimiento.
+    pruebas = re.search(r"(\d+) passed", d.resumen_pytest()).group(1)
+    d.repositorio(pruebas)
+    d.gracias()
 
     salida = Path(args.salida)
     salida.parent.mkdir(parents=True, exist_ok=True)
@@ -684,6 +772,8 @@ def generar(args):
         raise ValueError("Las preguntas no quedaron rotuladas en el PPTX")
     if not all(s.notes_slide.notes_text_frame.text for s in lectura.slides):
         raise ValueError("Todas las diapositivas necesitan notas para exponer")
+    if "GRACIAS" not in textos[-1] or REPOSITORIO.removeprefix("https://") not in textos[-2]:
+        raise ValueError("Las dos últimas diapositivas deben ser el repositorio y el agradecimiento")
     usadas = {i for t in d.tamanos for i in t["capturas"]}
     manifiesto = {
         "pptx": str(salida),
@@ -692,6 +782,7 @@ def generar(args):
         "preguntas": len(PREGUNTAS),
         "oficiales": OFICIALES,
         "complementarias": complementarias,
+        "finales": ["repositorio", "gracias"],
         "imagenes_embebidas": sum(f.shape_type == 13 for s in lectura.slides for f in s.shapes),
         "capturas_usadas": sorted(usadas),
         "capturas_sin_usar": sorted(set(d.capturas) - usadas),

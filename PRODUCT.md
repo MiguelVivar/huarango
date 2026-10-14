@@ -52,7 +52,7 @@ The name evokes the huarango tree of Ica's desert. The parser also builds a tree
 
 - **Name:** Huarango.
 - **Voice:** Spanish (Peru), direct, encouraging for a beginner, with no technical jargon in the guided path. Technical terms (token, AST, LALR) appear only in the "how it works" documentation.
-- **Credits:** Compiladores course (1P35075), 7th cycle, UNSLG, Facultad de Ingeniería de Sistemas, Ing. Freddy Gustavo Ventura Fernández. Team: Miguel Alonso Vivar Farfán, Mario Jesús Muñoz Hernández, Angielina Nelith Soto Capcha, Cristian Gutierrez Navarro, Juan Diego Pacahas Apumayta.
+- **Credits:** Compiladores course (1P35075), 7th cycle, UNSLG, Facultad de Ingeniería de Sistemas, Ing. Freddy Gustavo Ventura Fernández. Team: Miguel Alonso Vivar Farfán, Mario Jesús Muñoz Hernández, Angielina Nelith Soto Capcha, Cristian Gutierrez Navarro, Juan Diego Pachas Apumayta.
 
 ## Evidence on Hand
 
