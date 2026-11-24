@@ -646,6 +646,12 @@ export default function Ide() {
         { id: "ver-tokens", titulo: "Ver los tokens", ejecutar: () => mostrarPanel("tokens") },
         { id: "ver-simbolos", titulo: "Ver la tabla de símbolos", ejecutar: () => mostrarPanel("simbolos") },
         { id: "ver-traza", titulo: "Ver la traza LALR", ejecutar: () => mostrarPanel("traza") },
+        "-",
+        { id: "ver-semantico", titulo: "Ver el análisis semántico", ejecutar: () => mostrarPanel("semantico") },
+        { id: "ver-intermedio", titulo: "Ver el código de tres direcciones y las cuádruplas", ejecutar: () => mostrarPanel("intermedio") },
+        { id: "ver-optimizacion", titulo: "Ver la optimización paso a paso", ejecutar: () => mostrarPanel("optimizacion") },
+        { id: "ver-comparacion", titulo: "Ver la comparación original vs. optimizado", ejecutar: () => mostrarPanel("comparacion") },
+        { id: "ver-bytecode", titulo: "Ver el Python Bytecode", ejecutar: () => mostrarPanel("bytecode") },
       ],
     },
     {

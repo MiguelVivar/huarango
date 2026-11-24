@@ -1,6 +1,6 @@
 # Huarango — el lenguaje para aprender a programar en español
 
-Proyecto Integrador del 1er parcial de Compiladores (UNSLG, Ing. Ventura). Huarango es un pseudolenguaje en español con un compilador hecho en PLY y una web para escribirlo, ejecutarlo y entender cómo lo procesa el compilador.
+Proyecto Integrador de Compiladores (UNSLG, Ing. Ventura). Huarango es un pseudolenguaje en español con un compilador hecho en PLY y una web para escribirlo, ejecutarlo y entender cómo lo procesa el compilador. El 1er parcial cubrió el análisis léxico y sintáctico; el 2.º parcial (`ProyectoIntegrador2doParcial.docx`) añade análisis semántico, código de tres direcciones con cuádruplas, optimización y Python Bytecode.
 
 | Ruta | Página |
 |---|---|
@@ -13,7 +13,8 @@ Proyecto Integrador del 1er parcial de Compiladores (UNSLG, Ing. Ventura). Huara
 El sistema visual («cartel chicha») está en `DESIGN.md`; el contexto del producto, en `PRODUCT.md`. Los tokens DTCG están exportados en `tokens.json` y el sidecar visual de Impeccable en `.impeccable/design.json` (regenerable con `python scripts/export-design-sidecar.py` después de actualizar los tokens).
 
 ```
-Next.js + Monaco  →  POST /api/ejecutar  →  FastAPI  →  PLY lex  →  PLY yacc (AST)  →  intérprete
+Next.js + Monaco  →  POST /api/ejecutar  →  FastAPI  →  PLY lex  →  PLY yacc (AST)  →  semántico (tabla de símbolos)
+  →  TAC / cuádruplas  →  optimizador  →  Python Bytecode (solo desde las cuádruplas optimizadas)  →  ejecución y comparación
 ```
 
 ## Estructura del backend (MVC)
@@ -27,19 +28,57 @@ backend/
     │   ├── lexer.py              análisis léxico (PLY lex)
     │   ├── parser.py             análisis sintáctico LALR(1) (PLY yacc), traza y recuperación de errores
     │   ├── arbol.py              clases de los nodos del AST (Sesión 6)
-    │   ├── interprete.py         análisis semántico y ejecución
-    │   ├── simbolos.py           tabla de símbolos
+    │   ├── semantico.py          Etapa 1: análisis semántico, tabla de símbolos y AST anotado (Sesión 8)
+    │   ├── intermedio.py         Etapa 2: GeneradorTAC, código de tres direcciones y cuádruplas (Sesión 9)
+    │   ├── optimizador.py        Etapa 3: OptimizadorTAC, una pasada por técnica (Sesiones 11 y 12)
+    │   ├── bytecode.py           Etapa 5: GeneradorPythonBytecode, compile() y dis (Sesión 10)
+    │   ├── maquina.py            ejecuta cuádruplas y cuenta instrucciones (Etapa 4)
+    │   ├── operaciones.py        aritmética compartida por intérprete, optimizador y máquina
+    │   ├── interprete.py         ejecución del programa original sobre el AST
+    │   ├── simbolos.py           tabla de símbolos léxica (ocurrencias)
     │   ├── errores.py            diagnósticos con línea y columna
     │   └── gramatica.py          describe la gramática leída de PLY
     ├── vistas/                   la forma JSON que entra y que sale
     │   ├── esquemas.py           solicitud de /api/ejecutar
-    │   └── respuesta.py          tokens, AST (JSON y texto print_ast), variables y diagnósticos
+    │   ├── respuesta.py          tokens, AST, tabla semántica, cuádruplas, etapas, bytecode y comparación
+    │   └── consola.py            la misma respuesta impresa como los scripts de clase
     └── controladores/
-        ├── compilacion.py        léxico → sintáctico → ejecución
+        ├── compilacion.py        léxico → sintáctico → semántico → TAC → optimización → bytecode → ejecución
+        ├── consola.py            python -m huarango.controladores.consola archivo.hua
         └── api.py                rutas /api/salud, /api/gramatica, /api/ejecutar
 ```
 
 Las dependencias van en un solo sentido: controladores → vistas → modelos. `tests/test_arquitectura.py` falla si un modelo importa una vista, un controlador o FastAPI.
+
+## Etapas del 2.º parcial
+
+| Etapa | Clase | Qué produce |
+|---|---|---|
+| 1. Análisis semántico | `AnalizadorSemantico` | tabla de símbolos (tipo, línea de declaración, asignaciones, usos, estado), AST anotado con tipos, errores y advertencias |
+| 2. Representación intermedia | `GeneradorTAC` | código de tres direcciones y cuádruplas `(operador, arg1, arg2, resultado)` con temporales `tN` y etiquetas `LN` |
+| 3. Optimización | `OptimizadorTAC` | una pasada por técnica (A plegado, B propagación, C simplificación algebraica, D código muerto, E código inalcanzable), repetidas hasta que nada cambia; las cuádruplas tras cada pasada |
+| 4. Comparación | `OptimizadorTAC.comparacion()` y `MaquinaCuadruplas` | cuádruplas originales vs. optimizadas, eliminadas, simplificadas, % de reducción e instrucciones ejecutadas; ambas versiones se ejecutan y se compara la salida |
+| 5. Python Bytecode | `GeneradorPythonBytecode` | código Python, objeto de código (`compile`), desensamblado (`dis`) y su ejecución |
+
+Decisiones de diseño:
+
+- Huarango no tiene declaraciones: la primera asignación declara la variable y fija su tipo. `entero` y `decimal` son compatibles entre sí; si una variable recibe ambos, su tipo es `numero`. Cambiar entre número y `cadena` es un error.
+- Una variable usada antes de cualquier asignación es un error; si solo se asigna en una rama o más adelante en el bucle, es una advertencia (puede o no tener valor).
+- La simplificación algebraica respeta el tipo y los límites: `x + 0`, `x - 0` y `x * 0` se restringen a enteros; `x * 1` exige conservar el tipo y demostrar que el valor está dentro del límite; `x / 1` solo con decimales. No se elimina una lectura que podría no tener valor ni una comprobación de tamaño necesaria. La resta de cero negativo conserva su operación.
+- El código muerto solo elimina instrucciones cuya evaluación es segura: asignaciones de constantes, copias con lectura ya validada y cálculos constantes que se pueden plegar sin error. Una multiplicación desconocida puede exceder el límite aunque nadie use su resultado: se conserva. `PRINT` y `PARAM`/`CALL` nunca se eliminan por DCE.
+- Los nombres válidos de Huarango `True` y `False` reciben alias internos sin colisiones (`variable_True`, etc.), para distinguirlos de constantes lógicas del TAC; la tabla semántica conserva sus nombres originales.
+- El Python generado conserva las reglas del lenguaje: `limitar(...)` valida los resultados de `+`, `-` y `*`, y `potencia(...)` comprueba el dominio y el tamaño antes de evaluar `^`. Esas funciones pertenecen al entorno de ejecución, no reciben el AST.
+- La propagación trabaja por bloque básico: olvida lo conocido en cada etiqueta y en cada salto.
+- Python no tiene `GOTO`: el bytecode despacha los bloques básicos con `while etiqueta != 'FIN'`. `bytecode.py` no importa el AST, el parser ni el optimizador; su única entrada es la lista de cuádruplas optimizadas.
+
+Las cinco pruebas obligatorias de la guía están en `ejemplos/09` a `ejemplos/13` y en el IDE (Ejemplos → Prueba 1…5). Para verlas en consola, como los scripts de clase:
+
+```bash
+cd backend
+uv run python -m huarango.controladores.consola ../ejemplos/11-plegado-propagacion.hua
+```
+
+`tests/test_equivalencia.py` genera 250 programas al azar y exige que el intérprete, las cuádruplas originales, las optimizadas y el bytecode impriman exactamente lo mismo.
 
 ## Arranque con Docker (demo)
 
@@ -138,7 +177,7 @@ La gramática completa y los tipos de error están en la página **Referencia de
 |---|---|---|
 | Léxica | `huarango/modelos/lexer.py` | carácter ilegal, número mal formado (`12abc`), decimal incompleto (`12.`, `.5`), escape inválido, cadena o comentario sin cerrar, `si` en vez de `SI` |
 | Sintáctica | `huarango/modelos/parser.py` | falta `;`, `)`, `}`, `INICIO` o `FIN`; sobra `}` o `)`; instrucciones después de `FIN` |
-| Semántica | `huarango/modelos/interprete.py` | variable sin valor, tipos incorrectos en `registrar` |
+| Semántica | `huarango/modelos/semantico.py` | variable no declarada o usada antes de asignarle valor, tipos incompatibles, texto en operaciones aritméticas, `registrar` mal usado |
 | Ejecución | `huarango/modelos/interprete.py` | división entre cero, raíz de negativo |
 | Límite | `huarango/modelos/interprete.py` | `MIENTRAS` que no termina (100 000 pasos o 2 s) |
 
@@ -154,6 +193,11 @@ La gramática LALR(1) no tiene conflictos sin resolver (un test lo exige). En el
 | Pestaña | Qué muestra |
 |---|---|
 | Símbolos | Tabla de símbolos del lexer: cada identificador, su primera aparición y las líneas donde se usa |
+| Semántico | Errores y advertencias semánticas, tabla de símbolos con tipos y AST anotado |
+| Código intermedio | Código de tres direcciones y tabla de cuádruplas, con temporales y etiquetas |
+| Optimización | Cada técnica con sus cambios (antes → después y la regla) y las cuádruplas resultantes |
+| Comparación | Tabla de la Etapa 4 y la salida de las cuatro ejecuciones |
+| Bytecode | Código Python generado, `dis.dis`, tabla de instrucciones y resultado de ejecutar el objeto de código |
 | Traza LALR | Cada paso del parser: pila de estados y símbolos, entrada y acción (desplazar, reducir con su regla `R#`, aceptar, error) |
 | Derivación | Árbol de derivación (sintáctico concreto) armado con las reducciones; sus hojas son los tokens de la entrada |
 
@@ -191,6 +235,11 @@ La lógica del árbol está en `frontend/src/lib/espacio.ts`, como funciones pur
   "simbolos": [{"nombre": "promedio", "linea": 8, "columna": 5, "apariciones": 2, "lineas": [8, 9]}],
   "traza": null,
   "derivacion": null,
+  "semantico": {"simbolos": [...], "errores": [], "advertencias": [], "arbol_anotado": "..."},
+  "intermedio": {"tac": ["01. continuar = 1", ...], "cuadruplas": [["=", "1", "", "continuar"], ...], "temporales": ["t1", ...], "etiquetas": ["L1", ...]},
+  "optimizacion": {"etapas": [{"tecnica": "A. Plegado de constantes", "ronda": 1, "cuadruplas": [...], "cambios": [...]}], "cuadruplas": [...], "resumen": {"originales": 23, "optimizadas": 8, "porcentaje_reduccion": 65.22}},
+  "bytecode": {"codigo_python": "...", "desensamblado": "...", "instrucciones": [...]},
+  "comparacion": {"original": {...}, "optimizado": {...}, "bytecode": {...}, "iguales": true},
   "diagnosticos": [],
   "duracion_ms": 1.4
 }
