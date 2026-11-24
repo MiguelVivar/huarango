@@ -84,6 +84,15 @@ def test_bytecode_conserva_errores_de_potencia(expresion):
     assert bc['salida'] == [] and bc['error'] == original[1]
 
 
+def test_dce_cuenta_la_lectura_de_la_condicion():
+    codigo = [('=', 'True', '', 't1'), ('IF_FALSE', 't1', '', 'L1'),
+              ('PRINT', '"ok"', '', ''), ('LABEL', '', '', 'L1')]
+    optimizador = OptimizadorTAC(codigo)
+    resultado = optimizador.eliminar_codigo_muerto(codigo)
+    assert resultado == codigo
+    assert MaquinaCuadruplas(resultado).ejecutar().salida == ['ok']
+
+
 def test_resumen_desglosa_simplificaciones_de_saltos():
     r = ejecutar_codigo(programa('i = 1; MIENTRAS (i < 3) { SI (1 > 2) { imprimir(i); } i = i + 1; }'))
     s = r['optimizacion']['resumen']
