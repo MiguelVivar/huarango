@@ -28,6 +28,22 @@ class GeneradorTAC:
         # El tipo de cada temporal y variable, tomado del AST anotado por el análisis semántico.
         self.tipos = {}
         self.nombres_usados = set(nombres_usados)
+        self.nombres_ir = {}
+
+    def nombre_variable(self, nombre):
+        # True y False son variables válidas en Huarango, pero constantes lógicas en el TAC.
+        if nombre not in ('True', 'False'):
+            return nombre
+        if nombre not in self.nombres_ir:
+            base = f"variable_{nombre}"
+            alias = base
+            numero = 0
+            while alias in self.nombres_usados:
+                numero += 1
+                alias = f"{base}_{numero}"
+            self.nombres_usados.add(alias)
+            self.nombres_ir[nombre] = alias
+        return self.nombres_ir[nombre]
 
     def nuevo_temporal(self):
         # Si el programa ya usa una variable llamada t3, el temporal salta a t4.
@@ -52,7 +68,7 @@ class GeneradorTAC:
             return constante(nodo.valor)
 
         if isinstance(nodo, arbol.Variable):
-            return nodo.nombre
+            return self.nombre_variable(nodo.nombre)
 
         if isinstance(nodo, (arbol.OperacionBinaria, arbol.Comparacion)):
             izquierda = self.generar_expresion(nodo.izquierda)
@@ -84,8 +100,9 @@ class GeneradorTAC:
     def generar_sentencia(self, nodo):
         if isinstance(nodo, arbol.Asignacion):
             valor = self.generar_expresion(nodo.expresion)
-            self.emitir('=', valor, "", nodo.variable.nombre)
-            self.tipos[nodo.variable.nombre] = getattr(nodo.variable, 'tipo_dato', None)
+            nombre = self.nombre_variable(nodo.variable.nombre)
+            self.emitir('=', valor, "", nombre)
+            self.tipos[nombre] = getattr(nodo.variable, 'tipo_dato', None)
 
         elif isinstance(nodo, arbol.Imprimir):
             valor = self.generar_expresion(nodo.expresion)

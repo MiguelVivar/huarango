@@ -66,14 +66,14 @@ def test_el_codigo_python_sale_de_las_cuadruplas_optimizadas_de_la_consigna():
 
 def test_programa_sin_saltos_no_necesita_despacho():
     codigo, objeto, _ = compilar([('=', '5', '', 'x'), ('+', 'x', '2', 't1'), ('PRINT', 't1', '', '')])
-    assert codigo.splitlines()[1:] == ['x = 5', 't1 = x + 2', 'imprimir(t1)']
+    assert codigo.splitlines()[1:] == ['x = 5', 't1 = limitar(x + 2)', 'imprimir(t1)']
     assert ejecutar_bytecode(objeto)['salida'] == ['7']
 
 
 def test_operadores_de_huarango_en_python():
     codigo, objeto, _ = compilar([('^', '-5', '2', 't1'), ('PRINT', 't1', '', ''), ('NEG', 't1', '', 't2'),
                                   ('PRINT', 't2', '', ''), ('RAIZ', '16', '', 't3'), ('PRINT', 't3', '', '')])
-    assert 't1 = (-5) ** 2' in codigo
+    assert 't1 = potencia((-5), 2)' in codigo
     assert ejecutar_bytecode(objeto)['salida'] == ['25', '-25', '4.0']
 
 

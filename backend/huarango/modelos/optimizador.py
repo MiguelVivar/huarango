@@ -15,9 +15,8 @@ CALCULOS = ARITMETICOS + RELACIONALES
 SALTOS = ('GOTO', 'IF_FALSE')
 MAX_RONDAS = 10
 
-# Operaciones sin efectos secundarios: si nadie lee su resultado, se pueden quitar.
-# '/', '//' y '%' solo con divisor constante distinto de 0; '^' y RAIZ pueden fallar y se conservan.
-PURAS = ('+', '-', '*', '=', 'NEG') + RELACIONALES
+# Una operación sin salida todavía puede fallar: DCE exige demostrar que es segura.
+# Las asignaciones constantes se pueden borrar; las lecturas deben estar inicializadas.
 
 TECNICAS = {
     'plegado': 'A. Plegado de constantes',
@@ -46,6 +45,39 @@ class OptimizadorTAC:
         # Evidencia: las cuádruplas después de cada técnica y lo que cambió en ella
         self.etapas = []
         self.cambios = []
+        self.acotados = self.inferir_acotados()
+
+    def valor_acotado(self, operando, nombres):
+        es_constante, valor = self.obtener_constante(operando)
+        if not es_constante:
+            return operando in nombres
+        if isinstance(valor, (bool, str)):
+            return False
+        try:
+            operaciones.validar_tamano(valor)
+        except operaciones.ErrorOperacion:
+            return False
+        return not isinstance(valor, float) or math.isfinite(valor)
+
+    def inferir_acotados(self):
+        """Descarta nombres con alguna definición que no garantice el límite numérico."""
+        definiciones = [c for c in self.codigo_original if c[0] in CALCULOS + UNARIOS + ('=',)]
+        candidatos = {c[3] for c in definiciones}
+        while True:
+            seguros = set(candidatos)
+            for op, a, b, destino in definiciones:
+                if op in ('+', '-', '*'):
+                    continue  # Si terminó, aritmetica comprobó el tamaño del resultado.
+                if op in ('=', 'NEG') and self.valor_acotado(a, candidatos):
+                    continue
+                if op in CALCULOS + UNARIOS:
+                    valido, valor = self.plegar(op, a, b)
+                    if valido and self.valor_acotado(self.formatear_constante(valor), set()):
+                        continue
+                seguros.discard(destino)
+            if seguros == candidatos:
+                return seguros
+            candidatos = seguros
 
     # PRIMERO IDENTIFICA VARIABLES TEMPORALES Y NOMBRES
 
@@ -157,7 +189,7 @@ class OptimizadorTAC:
             return derecha, '0 + x → x'
 
         # x - 0 = x
-        if operador == '-' and es(derecha, 0) and conserva(tipo_izq, tipo_der):
+        if operador == '-' and es(derecha, 0) and tipo_izq == tipo_der == 'entero':
             return izquierda, 'x - 0 → x'
 
         # x * 1 = x
@@ -286,17 +318,30 @@ class OptimizadorTAC:
 
     def simplificar_algebraica(self, codigo):
         resultado = []
+        definidas = set()
         for instruccion in codigo:
             op, arg1, arg2, destino = instruccion
             if op in ARITMETICOS:
                 simplificado = self.simplificar_operacion(op, arg1, arg2)
                 if simplificado is not None:
                     valor, regla = simplificado
+                    # Identidades como x * 1 también eliminan la comprobación de tamaño.
+                    if op in ('+', '-', '*') and valor != '0' and not self.valor_acotado(valor, self.acotados):
+                        resultado.append(instruccion)
+                        self.actualizar_definidas(definidas, instruccion)
+                        continue
+                    # x * 0 elimina la lectura de x: no puede ocultar un uso sin valor.
+                    if valor == '0' and any(self.es_nombre(a) and a not in definidas for a in (arg1, arg2)):
+                        resultado.append(instruccion)
+                        self.actualizar_definidas(definidas, instruccion)
+                        continue
                     nueva = ('=', valor, '', destino)
                     self.anotar('simplificada', instruccion, nueva, regla)
                     resultado.append(nueva)
+                    self.actualizar_definidas(definidas, nueva)
                     continue
             resultado.append(instruccion)
+            self.actualizar_definidas(definidas, instruccion)
         return resultado
 
     # E. OPTIMIZACION DE SALTOS Y CODIGO INALCANZABLE
@@ -399,23 +444,38 @@ class OptimizadorTAC:
 
             # Eliminar instrucciones cuyo resultado nadie usa
             nuevo_codigo = []
+            definidas = set()
             for instruccion in codigo:
-                op, _arg1, arg2, destino = instruccion
+                op, arg1, arg2, destino = instruccion
                 sin_uso = self.es_nombre(destino) and usos.get(destino, 0) == 0
-                # No eliminamos divisiones que podrían producir una división entre cero.
-                if sin_uso and (op in PURAS or self.division_segura(op, arg2)):
+                # Solo borrar cuando la evaluación no puede producir errores observables.
+                segura = (op == '=' and (self.obtener_constante(arg1)[0] or arg1 in definidas))
+                if op in CALCULOS + UNARIOS:
+                    segura = self.plegar(op, arg1, arg2)[0]
+                if sin_uso and segura:
                     tipo = 'el temporal' if self.es_temporal(destino) else 'la variable'
                     self.anotar('eliminada', instruccion, regla=f"{tipo} {destino} nunca se usa")
                     cambio = True
                     continue
                 nuevo_codigo.append(instruccion)
+                self.actualizar_definidas(definidas, instruccion)
             codigo = nuevo_codigo
         return codigo
 
-    def division_segura(self, op, divisor):
-        es_constante, valor = self.obtener_constante(divisor)
-        return op in ('/', '//', '%') and es_constante and not isinstance(valor, bool) \
-            and not isinstance(valor, str) and valor != 0
+    def actualizar_definidas(self, definidas, instruccion):
+        """En el camino normal, toda lectura previa tuvo que obtener un valor."""
+        op, arg1, arg2, destino = instruccion
+        if op in ('LABEL', 'GOTO'):
+            definidas.clear()
+            return
+        operandos = []
+        if op in CALCULOS:
+            operandos = [arg1, arg2]
+        elif op in UNARIOS + ('=', 'PRINT', 'PARAM', 'IF_FALSE'):
+            operandos = [arg1]
+        definidas.update(a for a in operandos if self.es_nombre(a))
+        if op in CALCULOS + UNARIOS + ('=',):
+            definidas.add(destino)
 
     # ORQUESTA TODAS LAS TECNICAS
 
@@ -469,6 +529,8 @@ class OptimizadorTAC:
             'propagaciones': acciones.get('propagada', 0) + acciones.get('propagada y plegada', 0),
             'simplificaciones_algebraicas': sum(
                 len(etapa['cambios']) for etapa in self.etapas if etapa['clave'] == 'algebraica'),
+            'simplificaciones_saltos': sum(
+                c['accion'] == 'simplificada' for e in self.etapas if e['clave'] == 'saltos' for c in e['cambios']),
             'porcentaje_reduccion': reduccion,
             'rondas': self.rondas,
             'por_tecnica': list(por_tecnica.values()),

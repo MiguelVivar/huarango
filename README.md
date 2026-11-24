@@ -64,8 +64,10 @@ Decisiones de diseño:
 
 - Huarango no tiene declaraciones: la primera asignación declara la variable y fija su tipo. `entero` y `decimal` son compatibles entre sí; si una variable recibe ambos, su tipo es `numero`. Cambiar entre número y `cadena` es un error.
 - Una variable usada antes de cualquier asignación es un error; si solo se asigna en una rama o más adelante en el bucle, es una advertencia (puede o no tener valor).
-- La simplificación algebraica respeta el tipo: `x + 0`, `x - 0`, `x * 1` y `x * 0` solo con enteros; `x / 1` solo con decimales (`7 / 1` es `7.0`). Sin tipo conocido no se simplifica.
-- El código muerto solo quita operaciones sin efectos: nunca `PRINT`, `PARAM`/`CALL`, `^` o `raiz` (pueden fallar), ni `/`, `//`, `%` con divisor variable o 0. El plegado tampoco calcula operaciones que fallarían: el error debe ocurrir al ejecutar.
+- La simplificación algebraica respeta el tipo y los límites: `x + 0`, `x - 0` y `x * 0` se restringen a enteros; `x * 1` exige conservar el tipo y demostrar que el valor está dentro del límite; `x / 1` solo con decimales. No se elimina una lectura que podría no tener valor ni una comprobación de tamaño necesaria. La resta de cero negativo conserva su operación.
+- El código muerto solo elimina instrucciones cuya evaluación es segura: asignaciones de constantes, copias con lectura ya validada y cálculos constantes que se pueden plegar sin error. Una multiplicación desconocida puede exceder el límite aunque nadie use su resultado: se conserva. `PRINT` y `PARAM`/`CALL` nunca se eliminan por DCE.
+- Los nombres válidos de Huarango `True` y `False` reciben alias internos sin colisiones (`variable_True`, etc.), para distinguirlos de constantes lógicas del TAC; la tabla semántica conserva sus nombres originales.
+- El Python generado conserva las reglas del lenguaje: `limitar(...)` valida los resultados de `+`, `-` y `*`, y `potencia(...)` comprueba el dominio y el tamaño antes de evaluar `^`. Esas funciones pertenecen al entorno de ejecución, no reciben el AST.
 - La propagación trabaja por bloque básico: olvida lo conocido en cada etiqueta y en cada salto.
 - Python no tiene `GOTO`: el bytecode despacha los bloques básicos con `while etiqueta != 'FIN'`. `bytecode.py` no importa el AST, el parser ni el optimizador; su única entrada es la lista de cuádruplas optimizadas.
 

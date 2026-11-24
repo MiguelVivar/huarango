@@ -17,7 +17,7 @@ from huarango.modelos.intermedio import ARITMETICOS, RELACIONALES
 from huarango.modelos.operaciones import ErrorOperacion, formatear
 
 OPERADORES_PYTHON = {'^': '**'}
-NOMBRES_DEL_ENTORNO = ('etiqueta', 'imprimir', 'registrar', 'raiz')
+NOMBRES_DEL_ENTORNO = ('etiqueta', 'imprimir', 'registrar', 'raiz', 'limitar', 'potencia')
 INICIO, FIN = 'INICIO', 'FIN'
 
 
@@ -68,9 +68,14 @@ class GeneradorPythonBytecode:
         op, arg1, arg2, destino = cuadrupla
         if op == '=':
             return [f"{self.nombre_python(destino)} = {self.operando(arg1)}"]
+        if op == '^':
+            return [f"{self.nombre_python(destino)} = potencia({self.operando(arg1)}, {self.operando(arg2)})"]
         if op in ARITMETICOS or op in RELACIONALES:
             operador = OPERADORES_PYTHON.get(op, op)
-            return [f"{self.nombre_python(destino)} = {self.operando(arg1)} {operador} {self.operando(arg2)}"]
+            expresion = f"{self.operando(arg1)} {operador} {self.operando(arg2)}"
+            if op in ('+', '-', '*'):
+                expresion = f"limitar({expresion})"
+            return [f"{self.nombre_python(destino)} = {expresion}"]
         if op == 'NEG':
             return [f"{self.nombre_python(destino)} = -{self.operando(arg1)}"]
         if op == 'RAIZ':
@@ -191,7 +196,7 @@ class EntornoEjecucion:
 
     def espacio_de_nombres(self):
         return {'__builtins__': {}, 'imprimir': self.imprimir, 'registrar': self.registrar,
-                'raiz': operaciones.raiz}
+                'raiz': operaciones.raiz, 'limitar': operaciones.validar_tamano, 'potencia': operaciones.potencia}
 
 
 def ejecutar_bytecode(objeto_codigo, nombres=None, max_lineas_python=5_000_000, max_segundos=5.0,

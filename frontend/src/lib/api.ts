@@ -91,6 +91,7 @@ export type ResumenOptimizacion = {
   plegadas: number;
   propagaciones: number;
   simplificaciones_algebraicas: number;
+  simplificaciones_saltos: number;
   porcentaje_reduccion: number;
   rondas: number;
   por_tecnica: { tecnica: string; cambios: number; eliminadas: number }[];

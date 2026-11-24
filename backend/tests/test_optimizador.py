@@ -87,8 +87,10 @@ def test_propagacion_de_copias_se_invalida_si_el_original_cambia():
     (('*', '0', 'x', 't1'), '0'),
 ])
 def test_simplificacion_ejemplos_de_la_guia_con_enteros(cuadrupla, esperado):
-    optimizador = OptimizadorTAC([cuadrupla], {'x': 'entero'})
-    assert optimizador.simplificar_algebraica([cuadrupla]) == [('=', esperado, '', 't1')]
+    # La identidad presupone una lectura válida de x; x * 0 no debe ocultar un nombre sin valor.
+    codigo = [('=', '7', '', 'x'), cuadrupla]
+    optimizador = OptimizadorTAC(codigo, {'x': 'entero'})
+    assert optimizador.simplificar_algebraica(codigo) == [codigo[0], ('=', esperado, '', 't1')]
 
 
 @pytest.mark.parametrize('cuadrupla, tipo', [
@@ -117,8 +119,10 @@ def test_codigo_muerto_ejemplo_de_la_guia():
 
 def test_codigo_muerto_en_cadena_se_repite_hasta_no_cambiar():
     codigo = [('+', 'a', '1', 't1'), ('*', 't1', '2', 't2'), ('-', 't1', '5', 't3'), ('PRINT', 't3', '', '')]
-    # t2 = t1 * 2 es el código muerto de la Sesión 12
-    assert optimizar(codigo) == [('+', 'a', '1', 't1'), ('-', 't1', '5', 't3'), ('PRINT', 't3', '', '')]
+    # Sin rango conocido, t1 * 2 puede exceder el límite numérico: debe conservarse.
+    assert optimizar(codigo) == codigo
+    # Con operandos conocidos, el plegado prueba seguridad y la cadena sí desaparece.
+    assert optimizar([('=', '4', '', 'a')] + codigo) == [('PRINT', '0', '', '')]
 
 
 def test_no_elimina_salidas_ni_divisiones_que_pueden_fallar():
@@ -128,8 +132,10 @@ def test_no_elimina_salidas_ni_divisiones_que_pueden_fallar():
     assert optimizar(codigo) == codigo
 
 
-def test_division_entre_constante_distinta_de_cero_si_se_elimina():
-    assert optimizar([('/', 'a', '2', 't1'), ('PRINT', 'a', '', '')]) == [('PRINT', 'a', '', '')]
+def test_division_constante_solo_se_elimina_si_la_lectura_es_segura():
+    codigo = [('/', 'a', '2', 't1'), ('PRINT', 'a', '', '')]
+    assert optimizar(codigo) == codigo
+    assert optimizar([('=', '8', '', 'a')] + codigo) == [('PRINT', '8', '', '')]
 
 
 # E. CODIGO INALCANZABLE

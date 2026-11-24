@@ -231,7 +231,7 @@ export function Comparacion({ respuesta }: { respuesta: Respuesta | null }) {
     ["Número de cuádruplas originales", r.originales],
     ["Número de cuádruplas optimizadas", r.optimizadas],
     ["Cantidad de instrucciones eliminadas", r.eliminadas],
-    ["Cantidad de operaciones simplificadas", `${r.simplificadas} (${r.plegadas} plegadas, ${r.simplificaciones_algebraicas} algebraicas)`],
+    ["Cantidad de operaciones simplificadas", `${r.simplificadas} (${r.plegadas} plegadas, ${r.simplificaciones_algebraicas} algebraicas, ${r.simplificaciones_saltos} saltos)`],
     ["Propagaciones de constantes y copias", r.propagaciones],
     ["Porcentaje de reducción de instrucciones", `${r.porcentaje_reduccion} %`],
   ];
