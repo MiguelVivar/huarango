@@ -1,0 +1,19 @@
+INICIO
+// Prueba 2: estructura SI-SINO con dos alumnos
+alumno = 1;
+MIENTRAS (alumno <= 2) {
+    SI (alumno == 1) {
+        nota = 16;
+    }
+    SINO {
+        nota = 9;
+    }
+    SI (nota >= 11) {
+        imprimir("APROBADO");
+    }
+    SINO {
+        imprimir("DESAPROBADO");
+    }
+    alumno = alumno + 1;
+}
+FIN

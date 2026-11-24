@@ -1,0 +1,19 @@
+INICIO
+// Prueba 1: operaciones aritméticas y asignaciones
+nota1 = 15;
+nota2 = 14;
+parcial = 16;
+final = 17;
+suma = nota1 + nota2 + parcial + final;
+promedio = suma / 4;
+entera = suma // 4;
+resto = suma % 4;
+cuadrado = entera ^ 2;
+diferencia = parcial - final * 2;
+imprimir(suma);
+imprimir(promedio);
+imprimir(entera);
+imprimir(resto);
+imprimir(cuadrado);
+imprimir(diferencia);
+FIN

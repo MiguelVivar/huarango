@@ -1,17 +1,35 @@
 "use client";
 
+import { Bytecode, Comparacion, Intermedio, Optimizacion, Semantico } from "@/components/fases";
 import { Registros, Simbolos, Tokens, Traza, Variables } from "@/components/resultados";
 import { IconoCerrar, IconoError, IconoLimpiar, IconoMaximizar, IconoOk } from "@/components/ide/iconos";
 import type { Diagnostico, Respuesta } from "@/lib/api";
 import { FASES, FONDO } from "@/lib/tintas";
 
-export type PestanaPanel = "problemas" | "terminal" | "tokens" | "simbolos" | "variables" | "registros" | "traza";
+export type PestanaPanel =
+  | "problemas"
+  | "terminal"
+  | "tokens"
+  | "simbolos"
+  | "semantico"
+  | "intermedio"
+  | "optimizacion"
+  | "comparacion"
+  | "bytecode"
+  | "variables"
+  | "registros"
+  | "traza";
 
 export const PESTANAS_PANEL: { id: PestanaPanel; nombre: string }[] = [
   { id: "problemas", nombre: "Problemas" },
   { id: "terminal", nombre: "Terminal" },
   { id: "tokens", nombre: "Tokens" },
   { id: "simbolos", nombre: "Símbolos" },
+  { id: "semantico", nombre: "Semántico" },
+  { id: "intermedio", nombre: "Código intermedio" },
+  { id: "optimizacion", nombre: "Optimización" },
+  { id: "comparacion", nombre: "Comparación" },
+  { id: "bytecode", nombre: "Bytecode" },
   { id: "variables", nombre: "Variables" },
   { id: "registros", nombre: "Registros" },
   { id: "traza", nombre: "Traza LALR" },
@@ -34,6 +52,33 @@ type Props = {
 };
 
 function Problemas({ diagnosticos, archivo, respuesta, alSaltar }: { diagnosticos: Diagnostico[]; archivo: string | null; respuesta: Respuesta | null; alSaltar: Props["alSaltar"] }) {
+  const advertencias = respuesta?.semantico?.advertencias ?? [];
+  if (diagnosticos.length === 0 && advertencias.length > 0) {
+    return (
+      <div className="py-1">
+        <p className="flex items-center gap-2 px-5 py-1 text-[0.8125rem] text-humo-claro">
+          <IconoOk className="size-4 text-verde" /> Sin errores en {archivo}; el análisis semántico dejó {advertencias.length} advertencia(s):
+        </p>
+        <ul role="list">
+          {advertencias.map((d, i) => (
+            <li key={i}>
+              <button
+                type="button"
+                onClick={() => d.linea !== null && alSaltar(d.linea, d.columna ?? 1)}
+                className="flex w-full items-start gap-2 py-1 pl-8 pr-4 text-left hover:bg-tinta-3/50"
+              >
+                <span aria-hidden className="mt-px w-4 shrink-0 text-center font-bold text-amarillo">!</span>
+                <span className="min-w-0 flex-1 text-[0.8125rem] leading-snug text-papel">{d.mensaje}</span>
+                <span className="shrink-0 font-codigo text-[0.75rem] text-humo-claro">
+                  [Ln {d.linea}, Col {d.columna}]
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   if (diagnosticos.length === 0) {
     return (
       <p className="flex items-center gap-2 px-5 py-2 text-[0.8125rem] text-humo-claro">
@@ -109,6 +154,8 @@ export default function Panel({
     simbolos: respuesta?.simbolos.length,
     variables: Object.keys(respuesta?.variables ?? {}).length,
     registros: respuesta?.registros.length,
+    intermedio: respuesta?.intermedio?.cuadruplas.length,
+    optimizacion: respuesta?.optimizacion?.cuadruplas.length,
   };
 
   return (
@@ -200,6 +247,11 @@ export default function Panel({
         {pestana === "variables" && <Variables respuesta={respuesta} />}
         {pestana === "registros" && <Registros respuesta={respuesta} />}
         {pestana === "traza" && <Traza respuesta={respuesta} />}
+        {pestana === "semantico" && <Semantico respuesta={respuesta} alSaltar={alSaltar} />}
+        {pestana === "intermedio" && <Intermedio respuesta={respuesta} />}
+        {pestana === "optimizacion" && <Optimizacion respuesta={respuesta} />}
+        {pestana === "comparacion" && <Comparacion respuesta={respuesta} />}
+        {pestana === "bytecode" && <Bytecode respuesta={respuesta} />}
       </div>
     </section>
   );

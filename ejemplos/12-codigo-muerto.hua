@@ -1,0 +1,16 @@
+INICIO
+// Prueba 4: código muerto, simplificación algebraica y código inalcanzable
+contador = 1;
+MIENTRAS (contador <= 3) {
+    auxiliar = 100 * 0;
+    nota = contador * 1;
+    bono = nota + 0;
+    descuento = bono - 0;
+    nulo = contador * 0;
+    SI (1 > 2) {
+        imprimir("nunca se imprime");
+    }
+    imprimir(descuento);
+    contador = contador + 1;
+}
+FIN

@@ -1,0 +1,14 @@
+INICIO
+// Prueba 5: errores semánticos
+nombre = "Ana";
+nota = 15;
+nombre = 20;
+total = nota + "puntos";
+imprimir(promedio);
+imprimir(bono);
+bono = 2;
+SI (nombre >= 11) {
+    imprimir("APROBADO");
+}
+registrar(nombre, 15.5, 20);
+FIN

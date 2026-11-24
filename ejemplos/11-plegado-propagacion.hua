@@ -1,0 +1,14 @@
+INICIO
+// Prueba 3: plegado y propagación de constantes
+x = 10 + 5;
+a = 10;
+b = a + 5;
+segundos = 60 * 60 * 24;
+pi = 3.1416;
+radio = 5;
+area = pi * (radio ^ 2);
+imprimir(x);
+imprimir(b);
+imprimir(segundos);
+imprimir(area);
+FIN

@@ -16,12 +16,15 @@ def test_contrato_de_exito():
     assert respuesta.status_code == 200
     cuerpo = respuesta.json()
     claves = {'exito', 'etapa', 'salida', 'registros', 'variables', 'tokens', 'simbolos', 'arbol', 'arbol_texto',
-              'traza', 'derivacion', 'diagnosticos', 'duracion_ms'}
+              'traza', 'derivacion', 'semantico', 'intermedio', 'optimizacion', 'bytecode', 'comparacion',
+              'diagnosticos', 'duracion_ms'}
     assert set(cuerpo) == claves
     assert cuerpo['exito'] is True
     assert cuerpo['salida'] == ['Hola, mundo']
     assert cuerpo['tokens'][0] == {'tipo': 'INICIO', 'valor': 'INICIO', 'linea': 1, 'columna': 1}
     assert cuerpo['traza'] is None and cuerpo['derivacion'] is None
+    assert cuerpo['intermedio']['cuadruplas'] == [['PRINT', '"Hola, mundo"', '', '']]
+    assert cuerpo['comparacion']['iguales'] is True
 
 
 def test_traza_solo_cuando_se_pide():
