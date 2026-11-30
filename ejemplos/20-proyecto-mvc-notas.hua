@@ -14,7 +14,7 @@ peso_final = 5;
 peso_total = peso_practica + peso_parcial + peso_final;
 nota_aprobatoria = 11;
 nota_sustitutorio = 8;
-total_alumnos = 4;
+total_alumnos = 5;          // los cinco integrantes del grupo
 modo_depuracion = 0;        // con 1, la vista imprime el detalle de cada alumno
 
 // ================= CONTROLADOR: estado inicial del reporte =================
@@ -36,7 +36,7 @@ imprimir("--------------------------------------");
 MIENTRAS (alumno <= total_alumnos) {
     // ----- MODELO: registro del alumno actual -----
     SI (alumno == 1) {
-        nombre = "Ana Quispe";
+        nombre = "Cristian Gutierrez";
         edad = 20;
         practica = 16;
         parcial = 15;
@@ -44,26 +44,35 @@ MIENTRAS (alumno <= total_alumnos) {
     }
     SINO {
         SI (alumno == 2) {
-            nombre = "Luis Huaman";
-            edad = 22;
+            nombre = "Mario Muñoz";
+            edad = 21;
             practica = 9;
             parcial = 10;
             final = 8;
         }
         SINO {
             SI (alumno == 3) {
-                nombre = "Rosa Medina";
-                edad = 19;
+                nombre = "Juan Diego Pachas";
+                edad = 20;
                 practica = 18;
                 parcial = 17;
                 final = 19;
             }
             SINO {
-                nombre = "Pedro Ccori";
-                edad = 21;
-                practica = 6;
-                parcial = 7;
-                final = 5;
+                SI (alumno == 4) {
+                    nombre = "Angielina Soto";
+                    edad = 19;
+                    practica = 17;
+                    parcial = 18;
+                    final = 19;
+                }
+                SINO {
+                    nombre = "Miguel Vivar";
+                    edad = 22;
+                    practica = 6;
+                    parcial = 7;
+                    final = 5;
+                }
             }
         }
     }
