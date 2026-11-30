@@ -49,6 +49,7 @@ test('los ejemplos didácticos del 2.º parcial son idénticos a los archivos de
     'codigo-muerto-cadena': '17-codigo-muerto-cadena.hua',
     bytecode: '18-python-bytecode.hua',
     'integrador-completo': '19-integrador-completo.hua',
+    'proyecto-mvc': '20-proyecto-mvc-notas.hua',
   };
   for (const [id, archivo] of Object.entries(ejemplos)) {
     const ejemplo = buscarEjemplo(id);
