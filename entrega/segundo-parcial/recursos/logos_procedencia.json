@@ -1,0 +1,56 @@
+{
+  "logos": [
+    {
+      "file": "logo_fis_original.png",
+      "source": "Informe_Final_Redes_y_Comunicacion_de_Datos_v2.docx",
+      "member": "word/media/image1.png",
+      "modification": "Ninguna",
+      "sha256": "859b4959b73e97c4ce6f6cefe58b3e2d8c75a726c285db3b988adc13fab1d2ea"
+    },
+    {
+      "file": "logo_unica_original_recorte.png",
+      "source": "CLASES/SEMANA10.pptx",
+      "member": "ppt/media/image1.png",
+      "source_size": [
+        1672,
+        941
+      ],
+      "crop_pixels": [
+        20,
+        12,
+        200,
+        215
+      ],
+      "modification": "Recorte del escudo original, sin redibujar ni recolorear",
+      "sha256": "951db950a3dc4ed9c0b733af2954f58cd5d754882acc88603c3453a67006dc74",
+      "status": "Reemplazado: emblema de una diapositiva docente que no corresponde al escudo de la UNICA; conservado solo como antecedente"
+    },
+    {
+      "file": "logo_unica_escudo.png",
+      "source_file": "fuentes_logo/seeklogo.png",
+      "source_url": "https://images.seeklogo.com/logo-png/14/1/universidad-nacional-san-luis-gonzaga-unica-logo-png_seeklogo-145770.png",
+      "source_page": "https://seeklogo.com/vector-logo/145770/universidad-nacional-san-luis-gonzaga-unica",
+      "source_sha256": "bf397a2a23717ec7fed8096d496e8b46571174bd307d0317f7078cabd6450f36",
+      "reference_official_url": "https://www.unica.edu.pe/simbolos.html",
+      "reference_official_image": "https://www.unica.edu.pe/imagenes/img-escudo.jpg",
+      "reference_official_file": "fuentes_logo/unica_img-escudo.jpg",
+      "reference_official_sha256": "d19c04381b93ff92748c13fc8aa8ee09af23fea83bf7f223e128a2d8d4900a22",
+      "contrast": "Comparado visualmente con el escudo publicado en unica.edu.pe (163x175 px): trapecio rojo, sol radiante amarillo, nombre bordeando, LLAQTAMANTA LLAQTAPAQ, ICA HATUN YACHAY HUASI y sol incaico central. Se usa la versión vectorizada de terceros (600x600) solo por resolución de impresión.",
+      "modification": "Solo recorte de márgenes blancos/transparentes [56, 26, 544, 574]; sin redibujar ni recolorear",
+      "replaces": "logo_unica_original_recorte.png",
+      "checked": "2026-11-14",
+      "sha256": "7830a16f947d324203f1a046d26980d365c9ca3fdec157bb094ae05670662506"
+    }
+  ],
+  "huarango_2p": {
+    "logo_fis.png": {
+      "origen": "logo_fis_original.png (sha256 859b4959...)",
+      "modificacion": "Se reemplazó la A final de ICA, cubierta por una marca de destello, copiando sin redibujar la última A de GONZAGA de la misma línea: recorte (1886,1647)-(1974,1824) pegado en (2174,1647)",
+      "sha256": "308c5298c402f8a27cd06da7a31e4f6f95410073e43ee91be557dbcfc303e8cf"
+    },
+    "logo_unica.png": {
+      "origen": "logo_unica_escudo.png sin modificar",
+      "sha256": "7830a16f947d324203f1a046d26980d365c9ca3fdec157bb094ae05670662506"
+    }
+  }
+}

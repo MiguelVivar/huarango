@@ -108,6 +108,8 @@ Abrir http://localhost:3000. Si el puerto está ocupado (VS Code a veces lo reen
 
 ## Entrega académica
 
+El segundo parcial se genera con el código de [entrega/segundo-parcial](entrega/segundo-parcial/README.md): informe, reporte comparativo, presentación, evidencias, ZIP con manifiesto SHA-256 y las pruebas de interfaz en Edge headless. El paquete entregado corresponde a la etiqueta `v2.0.0`.
+
 El cierre del primer parcial sigue `ProyectoIntegrador.docx`. La guía de presentación, evidencias y recuperación está en [docs/entrega.md](docs/entrega.md); las diez preguntas oficiales y tres complementarias están respondidas en [docs/defensa.md](docs/defensa.md).
 
 Para preparar una demo aislada sin afectar otros proyectos Docker:

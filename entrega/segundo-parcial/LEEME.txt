@@ -1,0 +1,64 @@
+HUARANGO — PROYECTO INTEGRADOR, SEGUNDO PARCIAL
+Universidad Nacional «San Luis Gonzaga»
+Facultad de Ingeniería de Sistemas · Compiladores · VII ciclo, sección B
+Docente: Mag. Freddy Gustavo Ventura Fernández
+
+Integrantes:
+  Gutierrez Navarro, Cristian
+  Muñoz Hernández, Mario Jesús
+  Pachas Apumayta, Juan Diego
+  Soto Capcha, Angielina Nelith
+  Vivar Farfán, Miguel Alonso
+
+CONTENIDO
+  01_Informe: informe técnico editable en Word y versión PDF.
+  02_Reporte_Comparativo: reporte de IR original frente a optimizada, Word y PDF.
+  03_Presentacion: diapositivas editables y PDF de respaldo.
+  04_Evidencias: capturas reales del IDE, salidas de consola y registros de pruebas.
+  05_Codigo: código fuente completo, dependencias y lockfiles, Docker Compose y ejemplos.
+  MANIFIESTO_SHA256.json: integridad de cada archivo de esta distribución.
+
+ABRIR LA APLICACIÓN CON DOCKER
+  Requiere Docker Desktop encendido. Abrir una terminal en 05_Codigo.
+
+  PowerShell (Windows):
+    $env:PUERTO="3200"
+    docker compose -p huarango2p up --build -d
+
+  Bash (Linux/macOS/Git Bash):
+    PUERTO=3200 docker compose -p huarango2p up --build -d
+
+  Abrir http://localhost:3200/editor
+  Detener: docker compose -p huarango2p down
+
+  Si se usa otra laptop, la primera construcción requiere acceso a internet para
+  descargar imágenes y dependencias. El ZIP no contiene imágenes Docker ni entornos.
+  Los archivos creados en el IDE se guardan en el navegador; descargarlos antes de
+  borrar los datos del sitio.
+
+PRUEBAS PARA LA DEMOSTRACIÓN
+  1. En Ejemplos, abrir Proyecto integrador y pulsar Ejecutar (Ctrl+Enter).
+     Debe imprimir APROBADO. Las cuádruplas pasan de 23 a 8: reducción del 65.22 %.
+  2. Recorrer Semántico, Código intermedio, Optimización, Comparación y Bytecode.
+     Maximizar el panel permite inspeccionar las tablas y el código sin estrecharlos.
+  3. Abrir las pruebas 1 a 5; sus archivos están en 05_Codigo/ejemplos/09–13.
+     La prueba 5 contiene siete errores semánticos deliberados: no debe generar IR
+     ni bytecode. Ese rechazo es el resultado esperado, no una falla de la aplicación.
+  4. En Comparación, comprobar la salida del AST, IR original, IR optimizada y bytecode.
+
+ALCANCE
+  Es un compilador educativo para demostración local. Un espacio de nombres acotado
+  para exec no es una sandbox de seguridad. No desplegar públicamente para ejecutar
+  entradas hostiles sin revisar aislamiento y límites de recursos.
+
+  Código evaluado: commit c5cd0dcdb2014a3b3346978e75bd5b6305fddfe1.
+  Integrado en main mediante PR #17: c24dfcacb1bae7009b742f66cf7e6c075a4b2f96.
+  Ambos commits tienen el mismo árbol de archivos.
+  Verificado: 545 tests backend, 44 frontend y 18/18 mutantes detectados.
+  Repositorio: https://github.com/MiguelVivar/huarango
+  Se preserva el código confirmado en git; las modificaciones locales ajenas a ese
+  commit no forman parte del paquete.
+
+  Las notas docentes y el trabajo del primer parcial se conservan como antecedentes.
+  Para esta entrega, la documentación vigente es 01_Informe y 02_Reporte_Comparativo.
+  La exposición oral y su ensayo corresponden al equipo; las pruebas no asignan nota.

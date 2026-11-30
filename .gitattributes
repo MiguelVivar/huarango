@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.png binary
 *.ico binary
+# La entrega del 2.º parcial se versiona byte a byte: sus hashes van en el manifiesto.
+entrega/segundo-parcial/** -text
