@@ -1,4 +1,5 @@
 """Ejemplos didácticos del 2.º parcial: cada uno demuestra lo que su título promete."""
+import re
 from pathlib import Path
 
 import pytest
@@ -129,9 +130,57 @@ def test_integrador_completo_usa_todo_el_lenguaje():
     assert r['comparacion']['iguales']
 
 
+def capas(codigo):
+    """Agrupa las líneas de código por la capa del último encabezado «// === CAPA» o «// --- CAPA»."""
+    capa, filas = None, []
+    for linea in codigo.split('\n'):
+        texto = linea.strip()
+        encabezado = re.match(r'//\s*[=-]+\s*(MODELO|CONTROLADOR|VISTA)\b', texto)
+        if encabezado:
+            capa = encabezado.group(1)
+        elif capa and texto and not texto.startswith('//') and texto != 'FIN':
+            filas.append((capa, texto))
+    return filas
+
+
+def test_proyecto_mvc_respeta_las_capas():
+    filas = capas(leer('20-proyecto-mvc-notas.hua'))
+    assert {capa for capa, _ in filas} == {'MODELO', 'CONTROLADOR', 'VISTA'}
+    for capa, texto in filas:
+        muestra = re.match(r'(imprimir|registrar)\(', texto)
+        if capa == 'VISTA':
+            # La vista solo muestra; su única decisión es el interruptor de depuración.
+            assert muestra or texto in ('}', 'SI (modo_depuracion == 1) {'), texto
+        else:
+            assert not muestra, f'{capa} no debe imprimir: {texto}'
+
+
+def test_proyecto_mvc_reporte_del_aula():
+    r = ejecutar_codigo(leer('20-proyecto-mvc-notas.hua'))
+    assert r['exito'] and r['diagnosticos'] == [] and r['semantico']['advertencias'] == []
+    assert r['salida'] == [
+        'REPORTE DE NOTAS · COMPILADORES 2026-II', '--------------------------------------',
+        'Ana Quispe', '16.2', 'APROBADO', 'Luis Huaman', '8.8', 'VA A SUSTITUTORIO',
+        'Rosa Medina', '18.2', 'APROBADO', 'Pedro Ccori', '5.8', 'DESAPROBADO',
+        '--------------------------------------', 'Promedio del aula:', '12.25',
+        'Desviación estándar:', '5.111506627', 'Mejor alumno:', 'Rosa Medina', 'Rango de notas:', '12.4',
+        'Aprobados, sustitutorio y desaprobados:', '2', '1', '1', 'Porcentaje de aprobados:', '50.0',
+        'Hay alumnos que necesitan reforzamiento',
+    ]
+    assert [(f['cadena'], f['entero'], f['decimal']) for f in r['registros']] == [
+        ('Ana Quispe', 20, 16.2), ('Luis Huaman', 22, 8.8), ('Rosa Medina', 19, 18.2), ('Pedro Ccori', 21, 5.8),
+    ]
+    # El peso total del modelo (2 + 3 + 5) se calcula al compilar.
+    cambios = [c for e in r['optimizacion']['etapas'] for c in e['cambios']]
+    assert any(c['antes'] == 'peso_total = t2' and c['despues'] == 'peso_total = 10' for c in cambios)
+    # La propagación es local al bloque: el SI de depuración dentro del MIENTRAS se conserva.
+    assert any('depuración' in str(c) for c in r['optimizacion']['cuadruplas'])
+    assert r['optimizacion']['resumen']['optimizadas'] < r['optimizacion']['resumen']['originales']
+
+
 @pytest.mark.parametrize('archivo', [
     '15-advertencias.hua', '16-temporales-cuadruplas.hua', '17-codigo-muerto-cadena.hua',
-    '18-python-bytecode.hua', '19-integrador-completo.hua',
+    '18-python-bytecode.hua', '19-integrador-completo.hua', '20-proyecto-mvc-notas.hua',
 ])
 def test_cuatro_salidas_iguales(archivo):
     r = ejecutar_codigo(leer(archivo))

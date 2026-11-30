@@ -1,0 +1,144 @@
+INICIO
+/* Sistema de notas de un aula, organizado en Modelo-Vista-Controlador.
+   Huarango no tiene funciones ni módulos: las tres capas son secciones
+   del mismo programa y cada una tiene una sola responsabilidad.
+     MODELO      guarda los datos y las reglas del curso; no imprime.
+     CONTROLADOR calcula y decide con los datos del modelo; no imprime.
+     VISTA       solo muestra lo que el controlador dejó preparado.
+   Cada vuelta del MIENTRAS atiende a un alumno: modelo → controlador → vista. */
+
+// ================= MODELO: reglas del curso =================
+peso_practica = 2;
+peso_parcial = 3;
+peso_final = 5;
+peso_total = peso_practica + peso_parcial + peso_final;
+nota_aprobatoria = 11;
+nota_sustitutorio = 8;
+total_alumnos = 4;
+modo_depuracion = 0;        // con 1, la vista imprime el detalle de cada alumno
+
+// ================= CONTROLADOR: estado inicial del reporte =================
+alumno = 1;
+aprobados = 0;
+sustitutorios = 0;
+desaprobados = 0;
+suma_promedios = 0.0;
+suma_cuadrados = 0.0;
+mejor_nota = 0.0;
+mejor_nombre = "";
+menor_nota = 20.0;
+
+// ================= VISTA: encabezado =================
+imprimir("REPORTE DE NOTAS · COMPILADORES 2026-II");
+imprimir("--------------------------------------");
+
+// ================= CONTROLADOR: un alumno por vuelta =================
+MIENTRAS (alumno <= total_alumnos) {
+    // ----- MODELO: registro del alumno actual -----
+    SI (alumno == 1) {
+        nombre = "Ana Quispe";
+        edad = 20;
+        practica = 16;
+        parcial = 15;
+        final = 17;
+    }
+    SINO {
+        SI (alumno == 2) {
+            nombre = "Luis Huaman";
+            edad = 22;
+            practica = 9;
+            parcial = 10;
+            final = 8;
+        }
+        SINO {
+            SI (alumno == 3) {
+                nombre = "Rosa Medina";
+                edad = 19;
+                practica = 18;
+                parcial = 17;
+                final = 19;
+            }
+            SINO {
+                nombre = "Pedro Ccori";
+                edad = 21;
+                practica = 6;
+                parcial = 7;
+                final = 5;
+            }
+        }
+    }
+
+    // ----- CONTROLADOR: promedio ponderado y decisión -----
+    promedio = (practica * peso_practica + parcial * peso_parcial + final * peso_final) / peso_total;
+    SI (promedio >= nota_aprobatoria) {
+        estado = "APROBADO";
+        aprobados = aprobados + 1;
+    }
+    SINO {
+        SI (promedio >= nota_sustitutorio) {
+            estado = "VA A SUSTITUTORIO";
+            sustitutorios = sustitutorios + 1;
+        }
+        SINO {
+            estado = "DESAPROBADO";
+            desaprobados = desaprobados + 1;
+        }
+    }
+    SI (promedio > mejor_nota) {
+        mejor_nota = promedio;
+        mejor_nombre = nombre;
+    }
+    SI (promedio < menor_nota) {
+        menor_nota = promedio;
+    }
+    suma_promedios = suma_promedios + promedio;
+    suma_cuadrados = suma_cuadrados + promedio ^ 2;
+
+    // ----- VISTA: fila del alumno -----
+    imprimir(nombre);
+    imprimir(promedio);
+    imprimir(estado);
+    registrar(nombre, edad, promedio);
+    // El optimizador propaga constantes por bloque básico: el MIENTRAS abre un
+    // bloque nuevo y aquí no sabe que modo_depuracion vale 0, así que conserva el SI.
+    SI (modo_depuracion == 1) {
+        imprimir("depuración: práctica, parcial y final");
+        imprimir(practica);
+        imprimir(parcial);
+        imprimir(final);
+    }
+
+    // ----- CONTROLADOR: avanzar al siguiente alumno -----
+    alumno = alumno + 1;
+}
+
+// ================= CONTROLADOR: estadísticas del aula =================
+media = suma_promedios / total_alumnos;
+desviacion = raiz(suma_cuadrados / total_alumnos - media ^ 2);
+rango = mejor_nota - menor_nota;
+porcentaje_aprobados = aprobados * 100 / total_alumnos;
+SI (aprobados == total_alumnos) {
+    mensaje = "Todo el aula aprobó";
+}
+SINO {
+    mensaje = "Hay alumnos que necesitan reforzamiento";
+}
+
+// ================= VISTA: resumen =================
+imprimir("--------------------------------------");
+imprimir("Promedio del aula:");
+imprimir(media);
+imprimir("Desviación estándar:");
+imprimir(desviacion);
+imprimir("Mejor alumno:");
+imprimir(mejor_nombre);
+imprimir("Rango de notas:");
+imprimir(rango);
+imprimir("Aprobados, sustitutorio y desaprobados:");
+imprimir(aprobados);
+imprimir(sustitutorios);
+imprimir(desaprobados);
+imprimir("Porcentaje de aprobados:");
+imprimir(porcentaje_aprobados);
+imprimir(mensaje);
+FIN
