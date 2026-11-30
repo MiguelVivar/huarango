@@ -1,0 +1,15 @@
+INICIO
+// Temporales y cuádruplas: la fórmula general de segundo grado.
+// En «Código intermedio» cada operación parcial recibe un temporal tN
+// y se guarda como una cuádrupla (operador, arg1, arg2, resultado).
+// x² - 5x + 6 = 0 tiene raíces 3 y 2.
+a = 1;
+b = -5;
+c = 6;
+discriminante = b ^ 2 - 4 * a * c;
+x1 = (-b + raiz(discriminante)) / (2 * a);
+x2 = (-b - raiz(discriminante)) / (2 * a);
+imprimir(discriminante);
+imprimir(x1);
+imprimir(x2);
+FIN

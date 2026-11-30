@@ -1,0 +1,10 @@
+INICIO
+// Advertencias semánticas: el programa se ejecuta, pero el análisis
+// semántico avisa de lo que podría fallar con otros datos.
+nota = 15;
+SI (nota >= 11) {
+    bono = 2;
+}
+sobrante = 7;
+imprimir(nota + bono);
+FIN

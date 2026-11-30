@@ -71,7 +71,18 @@ Decisiones de diseño:
 - La propagación trabaja por bloque básico: olvida lo conocido en cada etiqueta y en cada salto.
 - Python no tiene `GOTO`: el bytecode despacha los bloques básicos con `while etiqueta != 'FIN'`. `bytecode.py` no importa el AST, el parser ni el optimizador; su única entrada es la lista de cuádruplas optimizadas.
 
-Las cinco pruebas obligatorias de la guía están en `ejemplos/09` a `ejemplos/13` y en el IDE (Ejemplos → Prueba 1…5). Para verlas en consola, como los scripts de clase:
+Las cinco pruebas obligatorias de la guía están en `ejemplos/09` a `ejemplos/13` y en el IDE (Ejemplos → Prueba 1…5).
+
+Ejemplos didácticos adicionales (también en el IDE y en `/ejemplos`):
+
+| Archivo | Muestra |
+|---|---|
+| `14-todos-los-errores.hua` | Un error por fase: léxico → sintáctico → semántico → ejecución → límite. Al corregir el marcado aparece el siguiente. |
+| `15-advertencias.hua` | Advertencias semánticas (variable posiblemente sin valor, variable sin uso) que no impiden ejecutar. |
+| `16-temporales-cuadruplas.hua` | Fórmula general de segundo grado: 24 cuádruplas con temporales que el plegado reduce a 3. |
+| `17-codigo-muerto-cadena.hua` | Código muerto en cadena y un SINO, un MIENTRAS y un SI inalcanzables: 26 → 2 cuádruplas. |
+| `18-python-bytecode.hua` | Factorial de 5 para leer el despachador por etiquetas y el desensamblado de `dis`. |
+| `19-integrador-completo.hua` | Integrador del 2.º parcial con todo el lenguaje: tres alumnos, `registrar`, SI anidados, las ocho operaciones y todas las optimizaciones. | Para verlas en consola, como los scripts de clase:
 
 ```bash
 cd backend
