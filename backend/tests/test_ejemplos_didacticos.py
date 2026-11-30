@@ -117,12 +117,14 @@ def test_integrador_completo_usa_todo_el_lenguaje():
     r = ejecutar_codigo(codigo)
     assert r['exito'] and r['diagnosticos'] == []
     assert r['salida'] == [
-        'Ana Quispe', 'APROBADO', '76.5', 'Luis Huaman', 'DESAPROBADO', '48.5', 'Rosa Medina', 'APROBADO', '86.5',
-        'Promedio del aula:', '14.1', 'Media cuadrática:', '14.46224971', 'Aprobados:', '2',
+        'Cristian Gutierrez', 'APROBADO', '76.5', 'Mario Muñoz', 'APROBADO', '80.5', 'Juan Diego Pachas',
+        'APROBADO', '86.5', 'Angielina Soto', 'APROBADO', '92.0', 'Miguel Vivar', 'DESAPROBADO', '48.5',
+        'Promedio del aula:', '15.36', 'Media cuadrática:', '15.65400907', 'Aprobados:', '4',
         'Hay alumnos por reforzar', '2', '15',
     ]
     assert [(f['cadena'], f['entero'], f['decimal']) for f in r['registros']] == [
-        ('Ana Quispe', 20, 15.3), ('Luis Huaman', 22, 9.7), ('Rosa Medina', 19, 17.3),
+        ('Cristian Gutierrez', 20, 15.3), ('Mario Muñoz', 21, 16.1), ('Juan Diego Pachas', 20, 17.3),
+        ('Angielina Soto', 19, 18.4), ('Miguel Vivar', 22, 9.7),
     ]
     resumen = r['optimizacion']['resumen']
     assert resumen['plegadas'] > 0 and resumen['simplificaciones_algebraicas'] > 0
@@ -155,20 +157,30 @@ def test_proyecto_mvc_respeta_las_capas():
             assert not muestra, f'{capa} no debe imprimir: {texto}'
 
 
+INTEGRANTES = ['Cristian Gutierrez', 'Mario Muñoz', 'Juan Diego Pachas', 'Angielina Soto', 'Miguel Vivar']
+
+
+@pytest.mark.parametrize('archivo', ['19-integrador-completo.hua', '20-proyecto-mvc-notas.hua'])
+def test_los_alumnos_son_los_integrantes_del_grupo(archivo):
+    r = ejecutar_codigo(leer(archivo))
+    assert [f['cadena'] for f in r['registros']] == INTEGRANTES
+
+
 def test_proyecto_mvc_reporte_del_aula():
     r = ejecutar_codigo(leer('20-proyecto-mvc-notas.hua'))
     assert r['exito'] and r['diagnosticos'] == [] and r['semantico']['advertencias'] == []
     assert r['salida'] == [
         'REPORTE DE NOTAS · COMPILADORES 2026-II', '--------------------------------------',
-        'Ana Quispe', '16.2', 'APROBADO', 'Luis Huaman', '8.8', 'VA A SUSTITUTORIO',
-        'Rosa Medina', '18.2', 'APROBADO', 'Pedro Ccori', '5.8', 'DESAPROBADO',
-        '--------------------------------------', 'Promedio del aula:', '12.25',
-        'Desviación estándar:', '5.111506627', 'Mejor alumno:', 'Rosa Medina', 'Rango de notas:', '12.4',
-        'Aprobados, sustitutorio y desaprobados:', '2', '1', '1', 'Porcentaje de aprobados:', '50.0',
+        'Cristian Gutierrez', '16.2', 'APROBADO', 'Mario Muñoz', '8.8', 'VA A SUSTITUTORIO',
+        'Juan Diego Pachas', '18.2', 'APROBADO', 'Angielina Soto', '18.3', 'APROBADO', 'Miguel Vivar', '5.8',
+        'DESAPROBADO', '--------------------------------------', 'Promedio del aula:', '13.46',
+        'Desviación estándar:', '5.172852211', 'Mejor alumno:', 'Angielina Soto', 'Rango de notas:', '12.5',
+        'Aprobados, sustitutorio y desaprobados:', '3', '1', '1', 'Porcentaje de aprobados:', '60.0',
         'Hay alumnos que necesitan reforzamiento',
     ]
     assert [(f['cadena'], f['entero'], f['decimal']) for f in r['registros']] == [
-        ('Ana Quispe', 20, 16.2), ('Luis Huaman', 22, 8.8), ('Rosa Medina', 19, 18.2), ('Pedro Ccori', 21, 5.8),
+        ('Cristian Gutierrez', 20, 16.2), ('Mario Muñoz', 21, 8.8), ('Juan Diego Pachas', 20, 18.2),
+        ('Angielina Soto', 19, 18.3), ('Miguel Vivar', 22, 5.8),
     ]
     # El peso total del modelo (2 + 3 + 5) se calcula al compilar.
     cambios = [c for e in r['optimizacion']['etapas'] for c in e['cambios']]

@@ -1,6 +1,6 @@
 INICIO
 // Prueba 5: errores semánticos
-nombre = "Ana";
+nombre = "Miguel";
 nota = 15;
 nombre = 20;
 total = nota + "puntos";

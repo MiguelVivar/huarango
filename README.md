@@ -82,8 +82,10 @@ Ejemplos didácticos adicionales (también en el IDE y en `/ejemplos`):
 | `16-temporales-cuadruplas.hua` | Fórmula general de segundo grado: 24 cuádruplas con temporales que el plegado reduce a 3. |
 | `17-codigo-muerto-cadena.hua` | Código muerto en cadena y un SINO, un MIENTRAS y un SI inalcanzables: 26 → 2 cuádruplas. |
 | `18-python-bytecode.hua` | Factorial de 5 para leer el despachador por etiquetas y el desensamblado de `dis`. |
-| `19-integrador-completo.hua` | Integrador del 2.º parcial con todo el lenguaje: tres alumnos, `registrar`, SI anidados, las ocho operaciones y todas las optimizaciones. | Para verlas en consola, como los scripts de clase:
-| `20-proyecto-mvc-notas.hua` | Proyecto completo en Modelo-Vista-Controlador: el modelo guarda datos y reglas, el controlador calcula promedios, estados y estadísticas, y la vista solo imprime y registra. |
+| `19-integrador-completo.hua` | Integrador del 2.º parcial con todo el lenguaje: los cinco integrantes del grupo, `registrar`, SI anidados, las ocho operaciones y todas las optimizaciones. |
+| `20-proyecto-mvc-notas.hua` | Proyecto completo en Modelo-Vista-Controlador con los cinco integrantes: el modelo guarda datos y reglas, el controlador calcula promedios, estados y estadísticas, y la vista solo imprime y registra. |
+
+Para verlas en consola, como los scripts de clase:
 
 ```bash
 cd backend
