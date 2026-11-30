@@ -62,7 +62,7 @@ wheels = [
 
 [[package]]
 name = "compilador-integrador-backend"
-version = "0.1.0"
+version = "2.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "fastapi" },
