@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { buscarEjemplo } from '../src/lib/contenido.ts';
+import { EJEMPLOS, buscarEjemplo } from '../src/lib/contenido.ts';
 
 test('el caso desaprobado oficial está disponible sin alterar el integrador aprobado', () => {
   const aprobado = buscarEjemplo('integrador');
@@ -39,4 +39,26 @@ test('las cinco pruebas obligatorias del 2.º parcial son idénticas a los archi
     const texto = readFileSync(new URL(`../../ejemplos/${archivo}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
     assert.equal(ejemplo.codigo, texto, archivo);
   }
+});
+
+test('los ejemplos didácticos del 2.º parcial son idénticos a los archivos de ejemplos/', () => {
+  const ejemplos = {
+    'todos-los-errores': '14-todos-los-errores.hua',
+    advertencias: '15-advertencias.hua',
+    temporales: '16-temporales-cuadruplas.hua',
+    'codigo-muerto-cadena': '17-codigo-muerto-cadena.hua',
+    bytecode: '18-python-bytecode.hua',
+    'integrador-completo': '19-integrador-completo.hua',
+  };
+  for (const [id, archivo] of Object.entries(ejemplos)) {
+    const ejemplo = buscarEjemplo(id);
+    assert.ok(ejemplo, id);
+    const texto = readFileSync(new URL(`../../ejemplos/${archivo}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    assert.equal(ejemplo.codigo, texto, archivo);
+  }
+});
+
+test('los identificadores de los ejemplos no se repiten', () => {
+  const ids = EJEMPLOS.map((e) => e.id);
+  assert.equal(new Set(ids).size, ids.length);
 });

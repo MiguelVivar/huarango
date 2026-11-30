@@ -1,0 +1,71 @@
+INICIO
+// Proyecto integrador del 2.º parcial: todo el lenguaje en un programa.
+// Tres alumnos, nota ponderada (30 % prácticas, 70 % examen),
+// registro de cada uno y un resumen del aula.
+/* Recorre todas las vistas: tokens, símbolos, semántico, código
+   intermedio, optimización, comparación y Python Bytecode. */
+alumno = 1;
+aprobados = 0;
+suma_promedios = 0;
+suma_cuadrados = 0;
+peso_practicas = 3;
+peso_examen = 7;
+peso_total = peso_practicas + peso_examen;
+nota_maxima = 4 * 5;
+MIENTRAS (alumno <= 3) {
+    SI (alumno == 1) {
+        nombre = "Ana Quispe";
+        edad = 20;
+        practicas = 16;
+        examen = 15;
+    }
+    SINO {
+        SI (alumno == 2) {
+            nombre = "Luis Huaman";
+            edad = 22;
+            practicas = 9;
+            examen = 10;
+        }
+        SINO {
+            nombre = "Rosa Medina";
+            edad = 19;
+            practicas = 18;
+            examen = 17;
+        }
+    }
+    auxiliar = 100 * 0;                // código muerto: nadie lo usa
+    ajuste = examen * 1;               // simplificación: x * 1 → x
+    promedio = (practicas * peso_practicas + ajuste * peso_examen) / peso_total;
+    porcentaje = promedio * 100 / nota_maxima;
+    registrar(nombre, edad, promedio);
+    imprimir(nombre);
+    SI (promedio >= 11) {
+        imprimir("APROBADO");
+        aprobados = aprobados + 1;
+    }
+    SINO {
+        imprimir("DESAPROBADO");
+    }
+    imprimir(porcentaje);
+    SI (1 > 2) {
+        imprimir("código inalcanzable");
+    }
+    suma_promedios = suma_promedios + promedio;
+    suma_cuadrados = suma_cuadrados + promedio ^ 2;
+    alumno = alumno + 1;
+}
+media = suma_promedios / 3;
+media_cuadratica = raiz(suma_cuadrados / 3);
+imprimir("Promedio del aula:");
+imprimir(media);
+imprimir("Media cuadrática:");
+imprimir(media_cuadratica);
+imprimir("Aprobados:");
+imprimir(aprobados);
+SI (aprobados != 3) {
+    imprimir("Hay alumnos por reforzar");
+}
+duracion = 135;
+imprimir(duracion // 60);
+imprimir(duracion % 60);
+FIN

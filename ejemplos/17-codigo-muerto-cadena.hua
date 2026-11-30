@@ -1,0 +1,23 @@
+INICIO
+// Código muerto en cadena y código inalcanzable.
+// Mira «Optimización»: cada técnica deja su lista de cuádruplas.
+base = 8;
+doble = base * 2;
+triple = doble + base;      // nadie lee triple: muere, y después doble
+mensaje = "borrador";
+mensaje = "final";          // la primera asignación se sobrescribe
+modo = 1;
+SI (modo == 1) {
+    imprimir(mensaje);
+}
+SINO {
+    imprimir("este SINO no se alcanza");
+}
+MIENTRAS (2 < 1) {
+    imprimir("este MIENTRAS nunca entra");
+}
+SI (base > 100) {
+    imprimir("tampoco este SI");
+}
+imprimir(base);
+FIN

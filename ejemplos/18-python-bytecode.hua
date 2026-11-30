@@ -1,0 +1,13 @@
+INICIO
+// Python Bytecode: el generador recibe solo las cuádruplas optimizadas.
+// Cada etiqueta Ln se vuelve un bloque de un despachador
+// «while etiqueta != 'FIN'»; compile() produce el objeto de código
+// y dis muestra sus instrucciones. 5! = 120.
+n = 5;
+factorial = 1;
+MIENTRAS (n > 1) {
+    factorial = factorial * n;
+    n = n - 1;
+}
+imprimir(factorial);
+FIN

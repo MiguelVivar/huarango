@@ -1,0 +1,21 @@
+INICIO
+// Todos los errores, fase por fase.
+// El compilador revisa el programa por fases y se detiene en la primera
+// que falla. Ejecuta, corrige solo el error marcado y vuelve a ejecutar:
+// aparecerá el error de la fase siguiente.
+//   1. Léxico: en «precio = 3.;» falta el dígito decimal; escribe 3.5
+//   2. Sintáctico: falta el ; al final de «cantidad = 4»
+//   3. Semántico: «"4"» es texto; multiplica por cantidad
+//   4. Ejecución: divisor vale 0; cámbialo por 2
+//   5. Límite: el MIENTRAS nunca termina; quita las // de «i = i + 1;»
+precio = 3.;
+cantidad = 4
+total = precio * "4";
+divisor = 0;
+imprimir(total / divisor);
+i = 1;
+MIENTRAS (i <= 3) {
+    imprimir(i);
+    // i = i + 1;
+}
+FIN
