@@ -1,0 +1,114 @@
+{
+ "pytest_aprobados": 545,
+ "pytest_por_archivo": {
+  "tests/test_api.py": 7,
+  "tests/test_arbol.py": 21,
+  "tests/test_arquitectura.py": 2,
+  "tests/test_bytecode.py": 13,
+  "tests/test_compilador.py": 93,
+  "tests/test_equivalencia.py": 251,
+  "tests/test_intermedio.py": 10,
+  "tests/test_lexico.py": 32,
+  "tests/test_nombres_ir.py": 11,
+  "tests/test_optimizador.py": 44,
+  "tests/test_semantica_optimizada.py": 20,
+  "tests/test_semantico.py": 21,
+  "tests/test_sintactico.py": 20
+ },
+ "ruff": "sin observaciones",
+ "node_aprobados": 44,
+ "tsc_eslint": "sin errores",
+ "mutantes": [
+  {
+   "resultado": "MUERE",
+   "guarda": "x / 1 sin mirar el tipo",
+   "test": "['FAILED tests/test_equivalencia.py::test_original_y_optimizado_dan_la_misma_salida[129]']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "x * 0 también en decimales",
+   "test": "['FAILED tests/test_equivalencia.py::test_original_y_optimizado_dan_la_misma_salida[48]']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "x + 0 también en decimales",
+   "test": "['FAILED tests/test_equivalencia.py::test_original_y_optimizado_dan_la_misma_salida[190]']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "propagación cruza etiquetas",
+   "test": "['FAILED tests/test_bytecode.py::test_el_codigo_python_sale_de_las_cuadruplas_optimizadas_de_la_consigna']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "copias no se invalidan",
+   "test": "['FAILED tests/test_equivalencia.py::test_original_y_optimizado_dan_la_misma_salida[167]']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "código muerto ignora los usos en IF_FALSE",
+   "test": "['FAILED tests/test_semantica_optimizada.py::test_dce_cuenta_la_lectura_de_la_condicion']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "código muerto elimina operaciones sin probar seguridad",
+   "test": "['FAILED tests/test_bytecode.py::test_el_codigo_python_sale_de_las_cuadruplas_optimizadas_de_la_consigna']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "plegado sin proteger la división entre cero",
+   "test": "['FAILED tests/test_compilador.py::test_la_rama_no_elegida_no_ejecuta_sus_operaciones[1 == 1-imprimir(\"si\");-x = 1 / 0;-si]']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "inalcanzable: IF_FALSE no sigue a la siguiente",
+   "test": "['FAILED tests/test_bytecode.py::test_el_codigo_python_sale_de_las_cuadruplas_optimizadas_de_la_consigna']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "bytecode sin límite numérico",
+   "test": "['FAILED tests/test_bytecode.py::test_programa_sin_saltos_no_necesita_despacho']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "bytecode: IF_FALSE sin continue",
+   "test": "['FAILED tests/test_bytecode.py::test_el_codigo_python_sale_de_las_cuadruplas_optimizadas_de_la_consigna']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "semántico: SI une en vez de intersecar",
+   "test": "['FAILED tests/test_semantico.py::test_variable_asignada_en_una_sola_rama_es_advertencia']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "semántico: sin chequeo de tipos en asignaciones",
+   "test": "['FAILED tests/test_semantico.py::test_asignacion_de_tipo_incompatible - assert...']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "semántico: el bucle no se recorre dos veces",
+   "test": "['FAILED tests/test_semantico.py::test_variable_asignada_mas_adelante_en_el_bucle_es_advertencia']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "TAC: SI-SINO sin GOTO al final",
+   "test": "['FAILED tests/test_bytecode.py::test_el_codigo_python_sale_de_las_cuadruplas_optimizadas_de_la_consigna']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "resta con cero negativo",
+   "test": "['FAILED tests/test_semantica_optimizada.py::test_resta_de_cero_negativo_conserva_signo']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "identidades sin comprobar rango",
+   "test": "['FAILED tests/test_semantica_optimizada.py::test_identidades_no_ocultan_limite_de_un_valor_grande[x + 0]']"
+  },
+  {
+   "resultado": "MUERE",
+   "guarda": "multiplicar por cero borra lectura sin valor",
+   "test": "['FAILED tests/test_semantica_optimizada.py::test_optimizacion_no_suprime_lecturas_sin_valor[x * 0]']"
+  }
+ ],
+ "mutantes_detectados": 18
+}
