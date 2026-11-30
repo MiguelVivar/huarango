@@ -1,8 +1,9 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bytecode, Comparacion, Intermedio, Optimizacion, Semantico } from "@/components/fases";
 import { Registros, Simbolos, Tokens, Traza, Variables } from "@/components/resultados";
-import { IconoCerrar, IconoError, IconoLimpiar, IconoMaximizar, IconoOk } from "@/components/ide/iconos";
+import { IconoCerrar, IconoChevron, IconoError, IconoLimpiar, IconoMaximizar, IconoOk } from "@/components/ide/iconos";
 import type { Diagnostico, Respuesta } from "@/lib/api";
 import { FASES, FONDO } from "@/lib/tintas";
 
@@ -133,6 +134,30 @@ function Problemas({ diagnosticos, archivo, respuesta, alSaltar }: { diagnostico
   );
 }
 
+/** Las dos flechas miden w-6 (24 px) cada una. */
+const ANCHO_FLECHAS = 48;
+
+/**
+ * Flecha que desplaza la fila de pestañas. Ambas aparecen juntas cuando las vistas no caben y se
+ * atenúan en el extremo, para que la fila no cambie de ancho mientras se recorre.
+ */
+function Flecha({ lado, activa, alPulsar }: { lado: "izquierda" | "derecha"; activa: boolean; alPulsar: () => void }) {
+  const titulo = lado === "izquierda" ? "Ver las vistas anteriores" : "Ver más vistas";
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      title={titulo}
+      aria-label={titulo}
+      disabled={!activa}
+      onClick={alPulsar}
+      className="grid w-6 shrink-0 place-items-center text-humo-claro outline-offset-[-2px] enabled:hover:bg-tinta-3 enabled:hover:text-papel disabled:opacity-30"
+    >
+      <IconoChevron className={`size-4 ${lado === "izquierda" ? "rotate-180" : ""}`} />
+    </button>
+  );
+}
+
 /** Panel inferior del IDE, como el de VS Code: problemas, terminal y las tablas del compilador. */
 export default function Panel({
   pestana,
@@ -158,13 +183,74 @@ export default function Panel({
     optimizacion: respuesta?.optimizacion?.cuadruplas.length,
   };
 
+  const fila = useRef<HTMLDivElement>(null);
+  const [ocultas, setOcultas] = useState({ desborda: false, izquierda: false, derecha: false });
+  const medir = useCallback(() => {
+    const f = fila.current;
+    if (!f) return;
+    setOcultas((o) => {
+      // Con las flechas visibles la fila pierde su ancho: se suma para decidir si hacen falta.
+      const desborda = f.scrollWidth > f.clientWidth + (o.desborda ? ANCHO_FLECHAS : 0) + 1;
+      const izquierda = desborda && f.scrollLeft > 1;
+      const derecha = desborda && f.scrollLeft + f.clientWidth < f.scrollWidth - 1;
+      return o.desborda === desborda && o.izquierda === izquierda && o.derecha === derecha ? o : { desborda, izquierda, derecha };
+    });
+  }, []);
+
+  useEffect(() => {
+    const f = fila.current;
+    if (!f) return;
+    medir();
+    // La fila cambia de ancho con la ventana y el divisor; sus pestañas, al cargar las fuentes.
+    const observador = new ResizeObserver(medir);
+    observador.observe(f);
+    for (const tab of f.children) observador.observe(tab);
+    window.addEventListener("resize", medir);
+    document.fonts?.ready.then(medir);
+    return () => {
+      observador.disconnect();
+      window.removeEventListener("resize", medir);
+    };
+  }, [medir]);
+
+  // La pestaña elegida (por clic, teclado o comando) siempre queda a la vista.
+  useEffect(() => {
+    // Solo se mueve la fila: scrollIntoView también desplazaría la página en pantallas angostas.
+    const f = fila.current;
+    const tab = document.getElementById(`panel-${pestana}`);
+    if (!f || !tab) return;
+    const inicio = tab.getBoundingClientRect().left - f.getBoundingClientRect().left + f.scrollLeft;
+    if (inicio < f.scrollLeft) f.scrollLeft = inicio;
+    else if (inicio + tab.offsetWidth > f.scrollLeft + f.clientWidth) f.scrollLeft = inicio + tab.offsetWidth - f.clientWidth;
+  }, [pestana, ocultas.desborda]);
+
+  const desplazar = (sentido: 1 | -1) => {
+    const f = fila.current;
+    if (f) f.scrollBy({ left: sentido * Math.max(120, f.clientWidth * 0.6), behavior: "smooth" });
+  };
+
   return (
     <section aria-label="Panel" className="flex h-full min-h-0 flex-col bg-tinta">
-      <div className="flex h-[2.1875rem] shrink-0 items-center pl-2 pr-1">
+      <div className="flex h-[2.1875rem] shrink-0 items-stretch pl-2 pr-1">
+        {ocultas.desborda && <Flecha lado="izquierda" activa={ocultas.izquierda} alPulsar={() => desplazar(-1)} />}
         <div
+          ref={fila}
           role="tablist"
           aria-label="Vistas del panel"
+          onScroll={medir}
+          onWheel={(e) => {
+            // La rueda vertical también recorre la fila, como en las pestañas de VS Code.
+            if (fila.current && Math.abs(e.deltaY) > Math.abs(e.deltaX)) fila.current.scrollLeft += e.deltaY;
+          }}
           className="sin-barra flex h-full min-w-0 flex-1 items-stretch overflow-x-auto"
+          // Un desvanecido en el borde indica que la pestaña cortada continúa.
+          style={
+            ocultas.izquierda || ocultas.derecha
+              ? {
+                  maskImage: `linear-gradient(to right, ${ocultas.izquierda ? "transparent, #000 1.5rem" : "#000"}, ${ocultas.derecha ? "#000 calc(100% - 1.5rem), transparent" : "#000"})`,
+                }
+              : undefined
+          }
           onKeyDown={(e) => {
             const i = PESTANAS_PANEL.findIndex((p) => p.id === pestana);
             const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
@@ -207,7 +293,8 @@ export default function Panel({
             );
           })}
         </div>
-        <div className="flex shrink-0 gap-px pl-2">
+        {ocultas.desborda && <Flecha lado="derecha" activa={ocultas.derecha} alPulsar={() => desplazar(1)} />}
+        <div className="flex shrink-0 items-center gap-px pl-2">
           {[
             { titulo: pestana === "terminal" ? "Limpiar la terminal (Ctrl+L)" : "Limpiar resultados", hacer: alLimpiar, icono: <IconoLimpiar className="size-4" /> },
             { titulo: maximizado ? "Restaurar el tamaño del panel" : "Maximizar el panel", hacer: alMaximizar, icono: <IconoMaximizar maximizado={maximizado} className="size-4" /> },
