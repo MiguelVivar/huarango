@@ -1,5 +1,7 @@
 # Huarango — el lenguaje para aprender a programar en español
 
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-c96a49.svg)](LICENSE) [![Versión](https://img.shields.io/badge/versi%C3%B3n-2.1.0-2f7d6d.svg)](https://github.com/MiguelVivar/huarango/releases) ![Python 3.13](https://img.shields.io/badge/Python-3.13-3776ab.svg?logo=python&logoColor=white) ![PLY 3.11](https://img.shields.io/badge/PLY-3.11-555.svg) ![FastAPI](https://img.shields.io/badge/FastAPI-0.142-009688.svg?logo=fastapi&logoColor=white) ![Next.js](https://img.shields.io/badge/Next.js-React-000.svg?logo=nextdotjs&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-compose-2496ed.svg?logo=docker&logoColor=white)
+
 Proyecto Integrador de Compiladores (UNSLG, Ing. Ventura). Huarango es un pseudolenguaje en español con un compilador hecho en PLY y una web para escribirlo, ejecutarlo y entender cómo lo procesa el compilador. El 1er parcial cubrió el análisis léxico y sintáctico; el 2.º parcial (`ProyectoIntegrador2doParcial.docx`) añade análisis semántico, código de tres direcciones con cuádruplas, optimización y Python Bytecode.
 
 | Ruta | Página |
@@ -266,3 +268,27 @@ En error, `exito` es `false` y `diagnosticos` trae `{categoria, mensaje, linea, 
 - Los archivos del Editor, los borradores y el progreso se guardan solo en el `localStorage` del navegador. Para conservarlos fuera de él, descarga el proyecto como `.zip`. **Borrar progreso y borradores de Aprende** limpia los cuatro actos tras confirmación.
 - El backend no guarda programas. Los logs solo registran categoría de error, posición y duración, nunca el código ni la salida.
 - En Docker, los logs del backend quedan limitados a 1 MB y se eliminan con `docker compose down`.
+
+## Versiones
+
+| Etiqueta | Contenido |
+|---|---|
+| [`v1.0.0`](https://github.com/MiguelVivar/huarango/releases/tag/v1.0.0) | 1er parcial: análisis léxico y sintáctico (PLY, LALR), AST, intérprete e IDE web. |
+| [`v2.0.0`](https://github.com/MiguelVivar/huarango/releases/tag/v2.0.0) | 2.º parcial: análisis semántico, TAC con cuádruplas, optimización y Python Bytecode. Es el código del paquete entregado. |
+| [`v2.1.0`](https://github.com/MiguelVivar/huarango/releases/tag/v2.1.0) | Flechas en las pestañas del panel, ejemplos 14–20 (todos los errores, bytecode, código muerto, integrador completo, proyecto MVC) con los integrantes del grupo, y esta licencia. |
+
+## Autores
+
+Curso Compiladores (1P35075), VII ciclo, sección B — Facultad de Ingeniería de Sistemas, Universidad Nacional San Luis Gonzaga (Ica). Docente: Mag. Freddy Gustavo Ventura Fernández.
+
+Integrantes:
+
+- Gutierrez Navarro, Cristian
+- Muñoz Hernández, Mario Jesús
+- Pachas Apumayta, Juan Diego
+- Soto Capcha, Angielina Nelith
+- Vivar Farfán, Miguel Alonso
+
+## Licencia
+
+[MIT](LICENSE) © 2026 los autores.

@@ -1,6 +1,8 @@
 [project]
 name = "compilador-integrador-backend"
-version = "0.1.0"
+version = "2.1.0"
+description = "Compilador de Huarango: léxico, sintáctico, semántico, TAC, optimización y Python Bytecode."
+license = "MIT"
 requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.142,<0.143",
